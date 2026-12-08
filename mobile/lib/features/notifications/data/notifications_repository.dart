@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_refs.dart';
+import '../../auth/providers/auth_controller.dart';
 
 enum NotificationType {
   match,
@@ -93,6 +94,7 @@ final notificationsRepositoryProvider =
     Provider<NotificationsRepository>((ref) => const NotificationsRepository());
 
 final notificationsProvider = StreamProvider<List<AppNotification>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(notificationsRepositoryProvider).watch();
 });
 

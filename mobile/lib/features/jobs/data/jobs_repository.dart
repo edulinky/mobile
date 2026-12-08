@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_refs.dart';
 import '../models/job_card.dart';
+import '../../auth/providers/auth_controller.dart';
 
 /// Job Cards: institutions post them, teachers swipe them.
 ///
@@ -76,6 +77,14 @@ class JobsRepository {
         .call<Object?>({'jobId': jobId, 'status': status});
   }
 
+  /// Permanently deletes the card. Applications to it are kept, marked
+  /// `job_removed`, so teachers see it's gone rather than losing the record.
+  Future<void> deleteJobCard(String jobId) async {
+    await Fb.functions
+        .httpsCallable('deleteJobCard')
+        .call<Object?>({'jobId': jobId});
+  }
+
   // ── Teacher ──────────────────────────────────────────────────
 
   /// The jobs THIS teacher has applied to, newest first. Rules allow a teacher
@@ -111,20 +120,24 @@ final jobsRepositoryProvider =
     Provider<JobsRepository>((ref) => const JobsRepository());
 
 final myJobCardsProvider = StreamProvider<List<JobCard>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(jobsRepositoryProvider).watchMyJobCards();
 });
 
 final myApplicationsProvider = StreamProvider<List<JobApplication>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(jobsRepositoryProvider).watchApplications();
 });
 
 /// The applications a teacher has SENT (jobs they applied to).
 final teacherApplicationsProvider =
     StreamProvider<List<JobApplication>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(jobsRepositoryProvider).watchMyApplications();
 });
 
 /// The teacher's Job Cards deck.
 final jobDeckProvider = FutureProvider<List<JobCard>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const [];
   return ref.watch(jobsRepositoryProvider).getJobCards();
 });

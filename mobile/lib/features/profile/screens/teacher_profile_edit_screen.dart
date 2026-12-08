@@ -14,6 +14,7 @@ import '../../../core/extensions/l10n_extension.dart';
 import '../../auth/widgets/primary_button.dart';
 import '../data/profile_repository.dart';
 import '../models/user_profile.dart';
+import '../../../core/constants/video_urls.dart';
 
 class TeacherProfileEditScreen extends ConsumerStatefulWidget {
   const TeacherProfileEditScreen({super.key});
@@ -1029,6 +1030,13 @@ class _VideosTabState extends ConsumerState<_VideosTab> {
         .map((c) => c.text.trim())
         .where((t) => t.isNotEmpty)
         .toList();
+    if (links.any((l) => !isAllowedVideoUrl(l))) {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.errVideoUrlNotAllowed)),
+      );
+      return;
+    }
     try {
       // Server-validated: https YouTube/Vimeo only. A rejected link comes back
       // as invalid-argument and is surfaced verbatim, so the teacher knows why.

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_refs.dart';
+import '../../auth/providers/auth_controller.dart';
 
 /// Why a user is being reported. A fixed list, not free text — it makes reports
 /// triageable, and it tells the reporter what this is actually for.
@@ -69,5 +70,6 @@ final safetyRepositoryProvider =
     Provider<SafetyRepository>((ref) => const SafetyRepository());
 
 final myBlocksProvider = StreamProvider<Set<String>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(safetyRepositoryProvider).watchMyBlocks();
 });

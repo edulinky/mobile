@@ -163,6 +163,7 @@ class JobApplication {
     required this.teacherPhotoUrl,
     required this.jobTitle,
     required this.createdAt,
+    this.jobRemoved = false,
   });
 
   final String applicationId;
@@ -172,6 +173,9 @@ class JobApplication {
   final String teacherPhotoUrl;
   final String jobTitle;
   final DateTime? createdAt;
+
+  /// The institution deleted the job after this teacher applied.
+  final bool jobRemoved;
 
   static JobApplication fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
     final d = doc.data() ?? const <String, dynamic>{};
@@ -183,6 +187,7 @@ class JobApplication {
       teacherPhotoUrl: (d['teacher_photo_url'] as String?) ?? '',
       jobTitle: (d['job_title'] as String?) ?? '',
       createdAt: (d['created_at'] as Timestamp?)?.toDate(),
+      jobRemoved: (d['job_removed'] as bool?) ?? false,
     );
   }
 }

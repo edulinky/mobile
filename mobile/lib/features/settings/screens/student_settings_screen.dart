@@ -5,6 +5,7 @@ import '../../../core/widgets/bottom_nav.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/extensions/l10n_extension.dart';
 import '../../auth/widgets/sign_out_action.dart';
+import '../widgets/account_actions.dart';
 import '../../premium/widgets/upgrade_card.dart';
 
 class StudentSettingsScreen extends ConsumerWidget {
@@ -104,11 +105,11 @@ class StudentSettingsScreen extends ConsumerWidget {
     final items = [
       (Icons.block_rounded, l10n.blockedUsers, AppColors.text2, false,
           () => context.push('/blocked')),
-      (Icons.help_outline_rounded, l10n.helpAndSupport, AppColors.text2, false, null),
-      (Icons.privacy_tip_outlined, l10n.privacyPolicy, AppColors.text2, false, null),
-      (Icons.gavel_rounded, l10n.termsOfService, AppColors.text2, false, null),
+      (Icons.help_outline_rounded, l10n.helpAndSupport, AppColors.text2, false, () => openSupport(context)),
+      (Icons.privacy_tip_outlined, l10n.privacyPolicy, AppColors.text2, false, () => openPrivacyPolicy(context)),
+      (Icons.gavel_rounded, l10n.termsOfService, AppColors.text2, false, () => openTerms(context)),
       (Icons.logout_rounded, l10n.signOut, AppColors.text2, false, () => confirmSignOut(context, ref)),
-      (Icons.delete_outline_rounded, l10n.deleteAccount, AppColors.error, true, null),
+      (Icons.delete_outline_rounded, l10n.deleteAccount, AppColors.error, true, () => confirmDeleteAccount(context, ref)),
     ];
 
     return Column(

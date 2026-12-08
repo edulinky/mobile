@@ -5,6 +5,7 @@ import '../../../core/money/currency.dart';
 import '../../../core/places/places_service.dart';
 import '../../../core/storage/storage_service.dart';
 import '../models/user_profile.dart';
+import '../../auth/providers/auth_controller.dart';
 
 /// One certificate document picked for upload.
 class CertificateFile {
@@ -160,11 +161,13 @@ final profileRepositoryProvider = Provider<ProfileRepository>((ref) {
 
 /// The signed-in user's profile, kept in sync with Firestore.
 final myProfileProvider = StreamProvider<UserProfile>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(profileRepositoryProvider).watchMyProfile();
 });
 
 /// Any user's profile by uid — what the public profile screen renders.
 final userProfileProvider =
     StreamProvider.family<UserProfile, String>((ref, uid) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(profileRepositoryProvider).watchProfile(uid);
 });

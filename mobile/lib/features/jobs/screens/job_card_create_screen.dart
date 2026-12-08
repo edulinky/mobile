@@ -1,3 +1,4 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,12 +6,13 @@ import 'package:intl/intl.dart';
 import '../../../core/extensions/l10n_extension.dart';
 import '../../../core/money/currency.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/subject_dropdown_field.dart';
+import '../../../core/widgets/subject_picker_field.dart';
 import '../../auth/widgets/primary_button.dart';
 import '../../profile/data/profile_repository.dart';
 import '../data/jobs_repository.dart';
 import '../models/job_card.dart';
 import '../widgets/salary_period_x.dart';
+import '../../../core/constants/video_urls.dart';
 
 /// Create or edit a Job Card.
 ///
@@ -87,6 +89,18 @@ class _JobCardCreateScreenState extends ConsumerState<JobCardCreateScreen> {
   void _snack(String msg) => ScaffoldMessenger.of(context)
       .showSnackBar(SnackBar(content: Text(msg)));
 
+  /// Reads a salary box. Thousands separators and spaces are allowed ("1,500"
+  /// used to fail to parse and silently post the job with no salary at all).
+  /// Returns null for an empty box; throws [FormatException] for anything that
+  /// isn't a non-negative number.
+  static num? _parseSalary(String raw) {
+    final t = raw.replaceAll(RegExp(r'[\s,]'), '');
+    if (t.isEmpty) return null;
+    final n = num.tryParse(t);
+    if (n == null || n < 0) throw const FormatException();
+    return n;
+  }
+
   Future<void> _save({required bool draft}) async {
     final l10n = context.l10n;
     if (_titleCtrl.text.trim().isEmpty) {
@@ -97,8 +111,27 @@ class _JobCardCreateScreenState extends ConsumerState<JobCardCreateScreen> {
       _snack(l10n.errJobSubjectsRequired);
       return;
     }
+    final num? salaryMin;
+    final num? salaryMax;
+    try {
+      salaryMin = _parseSalary(_minCtrl.text);
+      salaryMax = _parseSalary(_maxCtrl.text);
+    } on FormatException {
+      _snack(l10n.errSalaryInvalid);
+      return;
+    }
+    if (salaryMin != null && salaryMax != null && salaryMax < salaryMin) {
+      _snack(l10n.errSalaryRange);
+      return;
+    }
+    final video = _videoCtrl.text.trim();
+    if (video.isNotEmpty && !isAllowedVideoUrl(video)) {
+      _snack(l10n.errVideoUrlNotAllowed);
+      return;
+    }
 
     setState(() => _saving = true);
+    final subject = _subjectCtrl.text.trim();
     try {
       await ref.read(jobsRepositoryProvider).upsertJobCard(
             jobId: widget.job?.jobId,
@@ -107,20 +140,34 @@ class _JobCardCreateScreenState extends ConsumerState<JobCardCreateScreen> {
             level: _levelCtrl.text.trim(),
             description: _descCtrl.text.trim(),
             contractType: _contract,
-            salaryMin: num.tryParse(_minCtrl.text.trim()),
-            salaryMax: num.tryParse(_maxCtrl.text.trim()),
+            salaryMin: salaryMin,
+            salaryMax: salaryMax,
             salaryPeriod: _period,
             startAt: _startAt,
             videoUrl: _videoCtrl.text.trim(),
             draft: draft,
           );
     } catch (e) {
+      // Never the raw exception ("[firebase_functions/invalid-argument] …").
+      // The server's own message is a plain sentence written for this form
+      // (e.g. "Set your institution's city before posting a job.").
+      debugPrint('[jobs] upsertJobCard failed: $e');
       if (!mounted) return;
       setState(() => _saving = false);
-      _snack('$e');
+      _snack(e is FirebaseFunctionsException && (e.message ?? '').isNotEmpty
+          ? e.message!
+          : l10n.errorGeneric);
       return;
     }
     if (!mounted) return;
+    // Confirm what happened, and for a new post who it reached — otherwise the
+    // form just closes and the institution is left wondering. (The messenger
+    // is app-wide, so the message outlives this screen.)
+    _snack(draft
+        ? l10n.jobDraftSavedConfirm
+        : widget.job == null
+            ? l10n.jobPostedConfirm(subject)
+            : l10n.jobUpdatedConfirm);
     context.pop();
   }
 
@@ -158,9 +205,9 @@ class _JobCardCreateScreenState extends ConsumerState<JobCardCreateScreen> {
               const SizedBox(height: 16),
               // A teacher only sees jobs in the subjects they teach, so the
               // spelling here decides who the card reaches. Presets make the
-              // common spelling the easy one; "Other" keeps the long tail
-              // possible.
-              SubjectDropdownField(
+              // common spelling the easy one; typing your own keeps the long
+              // tail possible.
+              SubjectPickerField(
                 controller: _subjectCtrl,
                 label: l10n.jobSubjectsLabel,
                 hint: l10n.jobSubjectHint,

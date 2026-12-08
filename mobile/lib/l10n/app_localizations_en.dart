@@ -142,9 +142,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get displayName => 'Display name';
 
   @override
-  String get displayNameHint => 'How should we call you?';
-
-  @override
   String get addProfilePhoto => 'Add profile photo';
 
   @override
@@ -439,6 +436,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get deleteAccount => 'Delete Account';
 
   @override
+  String get deleteAccountTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountBody =>
+      'This permanently deletes your profile, photos, matches and messages, reviews and job posts. It can\'t be undone.';
+
+  @override
+  String get deleteAccountSubscriptionNote =>
+      'Deleting your account doesn\'t cancel a subscription. If you have one, cancel it first in your App Store or Google Play account settings.';
+
+  @override
+  String get deleteAccountConfirmBtn => 'Delete permanently';
+
+  @override
+  String get deletingAccount => 'Deleting your account…';
+
+  @override
+  String get errDeleteAccount =>
+      'Could not delete your account. Please try again.';
+
+  @override
+  String get errOpenLink => 'Could not open the link.';
+
+  @override
   String get mon => 'Mon';
 
   @override
@@ -564,7 +585,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addVideoUrl => 'Add Video URL';
 
   @override
-  String get videoUrlHint => 'Paste a YouTube, TikTok or Vimeo link';
+  String get videoUrlHint => 'Paste a YouTube or Vimeo link';
 
   @override
   String videoUrlLabel(int number) {
@@ -672,6 +693,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get closeJob => 'Close';
 
   @override
+  String get deleteJob => 'Delete job';
+
+  @override
+  String get deleteJobTitle => 'Delete this job post?';
+
+  @override
+  String get deleteJobBody =>
+      'It will be removed for everyone, and this can\'t be undone. Teachers who applied will see it\'s no longer available.';
+
+  @override
+  String get deleteJobCloseTip =>
+      'Might hire for it again? Close it instead — a closed job can be reopened.';
+
+  @override
+  String get deleteJobConfirm => 'Delete';
+
+  @override
+  String get errDeleteJob => 'Could not delete this job. Please try again.';
+
+  @override
+  String jobPostedConfirm(String subject) {
+    return 'Job posted — teachers nearby who teach $subject can now see it.';
+  }
+
+  @override
+  String get jobDraftSavedConfirm =>
+      'Saved as a draft. Teachers won\'t see it until you publish it.';
+
+  @override
+  String get jobUpdatedConfirm => 'Changes saved.';
+
+  @override
+  String get jobPublishedConfirm => 'Job published — teachers can now see it.';
+
+  @override
+  String get jobClosedConfirm =>
+      'Job closed. Teachers can no longer see or apply to it.';
+
+  @override
+  String get jobReopenedConfirm => 'Job reopened — teachers can see it again.';
+
+  @override
+  String get jobDeletedConfirm => 'Job deleted.';
+
+  @override
+  String get errJobStatus => 'Could not update this job. Please try again.';
+
+  @override
   String get createJobTitle => 'Post a Job';
 
   @override
@@ -772,9 +841,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get subjectICT => 'ICT';
 
   @override
-  String get subjectOther => 'Other (type your own)';
-
-  @override
   String get manageSubscription => 'Manage Subscription';
 
   @override
@@ -794,6 +860,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get institutionNameHint => 'e.g. Sunshine Academy';
+
+  @override
+  String get errEnterInstitutionName =>
+      'Please enter your institution\'s name.';
+
+  @override
+  String get addInstitutionLogo => 'Add logo';
 
   @override
   String get institutionDescription => 'Description';
@@ -866,6 +939,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get displayNameHint => 'How should we call you?';
+
+  @override
   String get adjustPhoto => 'Adjust photo';
 
   @override
@@ -933,6 +1009,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get errVideoUrlNotAllowed =>
+      'Only YouTube or Vimeo links (starting with https://) are supported.';
+
+  @override
   String get hourlyRate => 'Hourly rate';
 
   @override
@@ -943,6 +1023,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subscriptionProName => 'Institution Pro';
+
+  @override
+  String get institutionBetaFree => 'Posting jobs is free during the beta.';
 
   @override
   String subscriptionRenews(String date) {
@@ -1108,7 +1191,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errJobSubjectsRequired => 'Choose a subject.';
 
   @override
+  String get errSalaryRange =>
+      'The maximum salary can\'t be less than the minimum salary.';
+
+  @override
+  String get errSalaryInvalid => 'Enter the salary as a number, e.g. 1500.';
+
+  @override
   String get jobSubjectHint => 'e.g. Mathematics';
+
+  @override
+  String get subjectSearchHint => 'Search or type a subject';
+
+  @override
+  String subjectUseCustom(String subject) {
+    return 'Use “$subject”';
+  }
 
   @override
   String get jobLevelLabel => 'Level / Key Stage';
@@ -1258,6 +1356,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get applied => 'Applied';
 
   @override
+  String get jobNoLongerAvailable => 'No longer available';
+
+  @override
   String get noApplicationsYet => 'No applications yet';
 
   @override
@@ -1316,9 +1417,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errOpenVideo => 'Could not open this video.';
-
-  @override
-  String get subjectOtherLabel => 'Subject';
 
   @override
   String get writeReview => 'Write a review';

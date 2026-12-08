@@ -226,6 +226,7 @@ Push alone was not enough: a notification is ephemeral (dismissed, or never deli
 **The one-directional flow.** Teacher → Job Card is the *only* place a single swipe notifies anyone, and the spec says so explicitly: *"Teacher → Job Card: Right swipe triggers an Immediate Notification to the Institution."* No mutual swipe, no match. The asymmetry is deliberate — the counterparty is an organisation receiving a job application, not a person being swiped on. (Compare Student ↔ Teacher, which requires mutual consent.)
 
 **Cloud Functions (`functions/src/jobs/`):**
+- **Video links (profile and job card) are YouTube/Vimeo https only**, through one allowlist in `shared/videoUrls.ts` (mirrored in the app's `core/constants/video_urls.dart` for a friendly error). Teachers open a job card's video, so until tester feedback #9 surfaced it, `upsertJobCard` stored *any* URL — a phishing route the profile allowlist had already closed. No direct video upload, by decision: hosting/transcoding/moderating video is out of scope.
 - `upsertJobCard` / `setJobCardStatus` — the card **inherits the institution's verified city**; there is no location field in the UI. The geohash must be *derived* from that, never supplied, or a card could surface in a city it isn't in. `inst_id`, `status` and `applicant_count` are set server-side so they cannot be forged (an institution could otherwise inflate its applicant count, or post as somebody else). Editing checks the card is yours.
 - `getJobCards` — geohash bounding box + true-distance filter, `status == "active"`, excludes jobs already applied to, and **only returns jobs in the subjects the teacher teaches** (stakeholder decision — the doc does not require this; FR3.2 asks for a *user-controlled* subject/distance filter, which is still unbuilt). A teacher with **no** subjects set is not filtered down to nothing — they see everything until they fill the field in. Same **verification gate** as student discovery: an unapproved teacher cannot reach institutions either.
   > Because the deck is now subject-filtered, the empty state has to say so — a teacher with one subject sees an empty deck easily, and "no jobs" reads as "this platform has no jobs" rather than "widen what you teach". It offers **Start over** and **Edit my subjects** (which reloads the deck on the way back).
@@ -238,7 +239,8 @@ Two things use it now:
 - `getJobCards` — which cards a teacher sees.
 - **`bucketFor()` (quotas)** — a student whose primary subject was "Maths" swiping a teacher who wrote "Mathematics" had been silently spending from the 5-swipe *discovery* budget instead of the 15-swipe *primary* one. Same string-equality bug, just quieter, because nothing visibly disappeared.
 
-**Job form: preset dropdown + "Other".** `SubjectDropdownField` — the institution picks from `kSubjectPresets` (the same list the profiles use) or types their own. The spelling here decides who the card reaches, so the common spelling is now the easy one; free text stays, because the list will never cover the long tail (IELTS, Music Theory, a local curriculum subject) and a form that refuses the real answer is worse than one that risks a typo.
+**Job form: searchable subject picker.** `SubjectPickerField` — a sheet with a search box over `kSubjectPresets` (the same list the profiles use, kept A–Z); anything not listed is offered last as **Use "…"**. Matching presets always list first, and typing a preset in any case saves the preset's spelling. *(Was a plain dropdown with an "Other" row until tester feedback #7/#8.)* The spelling here decides who the card reaches, so the common spelling is now the easy one; free text stays, because the list will never cover the long tail (IELTS, Music Theory, a local curriculum subject) and a form that refuses the real answer is worse than one that risks a typo.
+- **`deleteJobCard`** *(tester feedback #11)* — permanent delete, owner-only, from a trash icon on the job detail screen; the dialog points at **Close** for a job that might be reopened. Applications are **kept and marked `job_removed`** so a teacher's My Applications shows "No longer available" instead of silently losing the record; chats started from an application are separate matches and stay.
 - `applyToJob` — deterministic id `{jobId}_{teacherId}`, so applying twice is a no-op rather than a duplicate. Increments `applicant_count`, then notifies the institution (inbox + push).
 
 **Rules:** `jobCards` readable by any signed-in user, **write: false**. `applications` are readable **only by the two parties** — who has applied for a job is confidential to the applicant and the institution — and written only by `applyToJob`.
@@ -346,8 +348,10 @@ Institution gate: `upsertJobCard` re-checks `sub_status`, and the rules check `r
 
 > **TODO [You]:**
 > 1. **Rotate the Resend API key** — the original was pasted into a chat transcript.
-> 2. **Mailbox.** `MAIL_REPLY_TO` is currently **empty**, so replies to admin emails bounce. GoDaddy has retired free forwarding; the plan is a **Namecheap Private Email** mailbox (possibly moving the domain there). When it exists: set `MAIL_REPLY_TO` and redeploy — one line.
+> 2. ~~**Mailbox.**~~ ✅ **Done (Dec 2026):** `support@edulinky.com` on Namecheap Private Email; `MAIL_REPLY_TO=support@edulinky.com`, email functions redeployed. Also the target of the app's Help & Support link.
 > 3. **DMARC.** TXT at `_dmarc` → `v=DMARC1; p=none; rua=mailto:...`. Rejects nothing at `p=none`, and it is the single biggest factor in staying out of spam folders.
+
+**User emails — only two, by decision** *(tester feedback #12)*: a **documents-received** receipt from `submitCertification` (verification can take days) and an **account-deleted** confirmation from `deleteAccount` (sent after the deletion succeeds, reminding the user a store subscription is cancelled separately). Both best-effort: a mail failure never fails the action. Routine actions (posting/editing a job) get an in-app confirmation only — frequent mail trains people to ignore ours.
 
 ### Phase 9 — Reviews & Ratings
 ✅ **DONE.** The `0.0 (0)` that sat on every teacher profile since Phase 3 is now real.
@@ -457,71 +461,99 @@ function matchExists(matchId) {
 
 ---
 
-## Current State (as of this checklist)
+## Current State (Dec 2026)
 
-The `mobile/` Flutter app is a **UI-only prototype**: all role screens, theme, l10n, routing, and shared widgets exist, but there is **no backend and no Firebase wiring**.
+**Live in TestFlight beta — build `1.0.0+3`, iOS only.** Phases 1–6, 8, 8.5 and 9 are done end-to-end on Firebase (`edulinky-86123`). Phase 7 is code-complete but waiting on dashboard setup. Last code change: Aug 2, 2026.
 
-- ❌ No Firebase packages in `mobile/pubspec.yaml`; no `firebase_options.dart`; no `core/firebase/`
-- ❌ No `functions/`, `admin/`, `firebase.json`, `firestore.rules`, `storage.rules`
-- ❌ No `providers/` — screens hold local state and read **hardcoded mock data** (e.g. `mockTeachers`)
-- ❌ Auth is fake — login just calls `context.go('/student/discover')`, no real sign-in
-- ⚠️ The `mobile_app/` directory is empty and unused — real code is in `mobile/`. Delete `mobile_app/` to avoid confusion.
-
-**Assets secured:** domain `eduLinky.com` and `edlinky001@gmail.com` (register the Firebase/Google Cloud project under this account). Neither is required to start backend work; they matter later for admin hosting, RevenueCat webhook URL, store listings, and custom-domain email.
+- ✅ **Auth:** Email/Password, Google, Apple (Phase 2 / 2.5)
+- ✅ **Profiles, discovery/swipe engine with quotas, matching + chat, in-app notifications, job cards, reviews** — all on live Firestore + Cloud Functions; no mock data left
+- ✅ **Institution parity** (Connect, real profile, Matches tab), **Matches search** for every role, teacher **My Applications** screen
+- ✅ **Admin panel** (verifications, users, reviews, quotas, audit log, email) — builds as a static export; **not yet deployed** to Netlify
+- ✅ **Landing + legal site** (`web/`) live on Netlify
+- ✅ **Release pipeline:** `mobile/scripts/build_ipa.sh` (clean build + codesign wrapper + platform check). Bump the build number before each upload.
+- ⚠️ **Payments:** code is done, but nobody can go premium until RevenueCat + App Store Connect are set up; the institution paywall isn't enforced (see Phase 7)
+- ❌ **Android:** not built or tested yet
+- ❌ **Monitoring:** no crash reporting or API observability yet — a beta crash is only known if a tester tells us
 
 ---
 
-## Phase 1 & 2 — Execution Checklist (Next Up)
+## Roadmap — next up, in order
 
-Legend: **[You]** = interactive step requiring your login/console access · **[Me]** = I can do it in-repo.
+### 1. Refresh this plan — ✅ DONE (Dec 6, 2026)
 
-### Step 0 — Housekeeping [Me] ✅ DONE
-- [x] Remove the empty `mobile_app/` directory
-- [x] `.gitignore` updated: added `functions/lib/` + `mobile/lib/firebase_options.dart` (the rest was already covered)
+### 2. Tester feedback round
+Collect the TestFlight feedback into a list and triage each item (**bug / UX / feature request / won't do**). Fix the bugs and cheap UX wins, then ship a new TestFlight build (`1.0.0+4`). Larger feature requests go onto this roadmap rather than into the build. Add a `TEST_MOBILE.md` case for every fixed bug so it stays fixed.
 
-### Step 1 — Create the Firebase project [You]
-Run these locally and follow the prompts (the `!` prefix in the prompt runs them in this session so I see the output):
-- [ ] `npm i -g firebase-tools` (if not installed)
-- [ ] `firebase login` → sign in as **edlinky001@gmail.com**
-- [ ] Create the project (console is easiest): https://console.firebase.google.com → **Add project** → name `edulinky` → note the **Project ID** (e.g. `edulinky` or `edulinky-xxxxx`)
-- [ ] In the Firebase console, enable: **Authentication → Email/Password**, **Firestore → Native mode**, **Storage**, **Cloud Messaging**, and upgrade to **Blaze** plan (required for Cloud Functions)
-- [ ] Paste the final **Project ID** back to me
+### 3. Institution verification — verify before posting
+**Decided (Dec 2026, tester feedback #13): option A.** Today anyone can register as an institution and publish jobs at once, and teachers can't tell a real school from a fake one. Fake job posts ("pay a placement fee", "send your passport scan") are a known way to target job-seekers. Teacher verification protects students; this protects teachers.
 
-### Step 2 — Wire Firebase into the Flutter app [You + Me]  (project: `edulinky-86123`)
-- [ ] **[You]** `dart pub global activate flutterfire_cli` (once)
-- [x] **[Me]** Added to `mobile/pubspec.yaml`: `firebase_core`, `firebase_auth`, `cloud_firestore`, `firebase_storage`, `firebase_messaging`, `cloud_functions`
-- [ ] **[You]** From `mobile/`, run `flutterfire configure --project=edulinky-86123` → select iOS + Android → generates `lib/firebase_options.dart` + registers app IDs (bundle id `com.edulinky.mobile`)
-- [x] **[Me]** `main.dart` → `WidgetsFlutterBinding.ensureInitialized()` + `await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform)` (needs the file above to compile)
-- [x] **[Me]** Created `core/firebase/firebase_refs.dart` (`Fb` — auth/firestore/storage/functions singletons)
-- [ ] **[You]** From `mobile/`, `flutter pub get` then `flutter run` to confirm the app boots against Firebase
+**Flow:** register → institution uploads proof of legitimacy → `verified_status: "pending"`. While pending it **can** complete its profile and save **drafts**, but **cannot publish** (no active job cards) → admin approves/rejects in the Verifications queue → on approval it can publish, and its cards carry a **Verified** badge. Rejected → can resubmit with a reason shown.
 
-### Step 3 — Scaffold Cloud Functions + rules [You + Me] — scaffold done by hand (no `firebase init` needed)
-- [x] **[Me]** Created `firebase.json`, `.firebaserc` (→ `edulinky-86123`), `firestore.rules` + `firestore.indexes.json`, `storage.rules` (both rules default-deny)
-- [x] **[Me]** Created `functions/` (TS, 2nd-gen): `package.json`, `tsconfig.json`, `.gitignore`, `.env.example`, `src/{index,health}.ts`, `src/shared/admin.ts` — `npm run build` passes
-- [ ] **[You]** `cd functions && npm install` (done once locally; already run during scaffolding — re-run if you re-clone)
-- [ ] **[You]** From repo root, `firebase deploy --only functions:health` → confirm it deploys and returns OK
-- [ ] **[You]** Optionally deploy rules: `firebase deploy --only firestore:rules,storage:rules`
+**Mostly reuse of the teacher flow — generalise rather than copy:**
+- `submitCertification` — accept `role == "institution"` (today teacher-only); same `certs/{uid}/` storage (already `allow read: if false`, admin reads via signed URLs), same 5-file / 10 MB limits, same admin alert email + documents-received receipt.
+- `completeRegistration` — institutions start `verified_status: "pending"` (today `not_required`).
+- `approveTeacher` / `rejectTeacher` → role-agnostic (`approveVerification` / `rejectVerification`), still admin-only + audited. `onVerificationChanged` already fires on any `verified_status` change — extend its copy for institutions.
+- Admin **Verifications** queue: show institutions too, labelled by role.
+- **Enforcement is server-side:** `upsertJobCard` and `setJobCardStatus` refuse `status: "active"` unless the institution is `approved` (drafts allowed); Firestore rules already block client writes to `jobCards`. `getJobCards` additionally excludes cards whose institution isn't approved (defence in depth, and covers a later revocation).
+- **Mobile:** institution document-upload screen (reuse `cert_upload_screen.dart` with role-specific copy); dashboard **pending banner** explaining why Publish is disabled; **Verified** badge on job cards in the teacher deck and job detail.
+- A **revoked/rejected** institution's active cards are closed automatically (in the trigger), so they leave teachers' decks.
 
-### Step 4 — Phase 2 Auth & Role System [Me done; You to deploy + test]
-- [x] **[Me]** `functions/src/auth/completeRegistration.ts` — callable (not an onCreate trigger, so the UI-chosen role can be passed): `setCustomUserClaims(uid,{role})` + writes `users/{uid}`; idempotent/anti-elevation; teachers get `verified_status:"pending"`
-- [x] **[Me]** `functions/src/auth/setRole.ts` — admin-only callable to change role
-- [x] **[Me]** `functions/src/shared/roles.ts` — shared role allow-list (`student`/`teacher`/`institution`; excludes `admin`)
-- [x] **[Me]** `submitCertification` — landed in Phase 3 (see below)
-- [x] **[Me]** Mobile auth layer: `AuthRepository` (firebase_auth + callable wrapper, force-refreshes token), `authStateProvider` (Riverpod `StreamProvider<AppUser?>` resolving the role claim), `AppUser` model
-- [x] **[Me]** Replaced fake login/register nav with real `signInWithEmailAndPassword` / `createUserWithEmailAndPassword` + `completeRegistration`; step1 input validation; step3 rollback-on-failure; forgot-password wired
-- [x] **[Me]** `go_router` converted to `goRouterProvider` with an auth+role redirect guard (signed-out → `/`; signed-in bounces entry screens → role home)
-- [x] **[Me]** `firestore.rules` `users/` rule: server-only create, owner update blocked from changing `role`/`sub_status`/`verified_status`/`is_banned`/`uid`
-- [x] **[Me]** Verified: `functions` build ✓, `flutter analyze` clean ✓, unit tests pass ✓
-- [ ] **[You]** Deploy: `firebase deploy --only functions:completeRegistration,functions:setRole,firestore:rules --account edlinky001@gmail.com`
-- [ ] **[You]** Test end-to-end — see **[TEST_MOBILE.md](TEST_MOBILE.md) § Phase 2** for the full case list (register each role, validation, login, guards, security invariants)
+**Decisions still needed before building:**
+1. **Accepted documents** — country-specific. For the Vietnam launch, e.g. Business Registration Certificate (Giấy chứng nhận đăng ký doanh nghiệp) and an education-operation licence from the Department of Education and Training. Define the list and the upload-screen copy. **[You]**
+2. **Existing tester institutions** — default: approve by hand in the admin panel (or the console) when this ships, so the beta isn't interrupted.
+3. **Approval SLA** — the receipt email promises "usually within 1–2 business days"; keep it true.
 
-> NOTE: the DEV role picker was removed from the splash screen (the redirect guard made it dead — it bounced unauthenticated navigation back to `/`). Register a real account to test.
+**Tests:** add a `TEST_MOBILE.md` section (pending can save drafts but not publish; server rejects `active` for pending; approve → publish works + badge; reject → reason shown, resubmit; teachers never see an unverified institution's cards).
 
-### Phase 1–2 Definition of Done
-- [ ] Fresh install → register a new account → Firebase Auth user created → `users/{uid}` doc written with correct `role` → app routes to the role's home
-- [ ] Sign out / sign back in → lands on correct role home from real auth state (no mock nav)
-- [ ] `health` callable reachable from the app
-- [ ] Client SDK **cannot** set `role: "admin"` on its own user doc (rules reject)
+### 4. Sentry — crash reporting + API monitoring
+**Why now:** testers are already running the app, and right now a crash only reaches us if someone reports it. This has to land **before** a wider beta or store release.
 
-### Blocking dependency
-Everything past Step 0 needs the **Firebase Project ID from Step 1**. That's the single thing gating backend work — create the project and hand me the ID, and I can execute all the **[Me]** items.
+**Mobile (`sentry_flutter`):**
+- Start Sentry with `SentryFlutter.init` around `runApp`. It catches uncaught Dart errors, Flutter framework errors, and native iOS/Android crashes.
+- **Release + environment** come from the build number (`edulinky@1.0.0+4`) and `dev`/`beta`/`prod`, so every crash maps to a specific TestFlight build.
+- **DSN goes in `dart_defines.json`** as `SENTRY_DSN`, next to the Maps/RevenueCat keys. It isn't a secret, but it's per environment. If it's missing, Sentry stays off, so local runs aren't blocked.
+- **Readable stack traces:** release builds use `--obfuscate --split-debug-info`. `build_ipa.sh` uploads the Dart debug symbols and iOS dSYMs with `sentry_dart_plugin`. Without them, release crashes can't be read.
+- **API calls:**
+  - Wrap Dio in `sentry_dio`.
+  - Wrap every Cloud Function call in a small helper (one transaction/span per call, with the name, duration and `FirebaseFunctionsException` code). That covers `recordSwipe`, `getCandidates`, `applyToJob` and the rest, which are most of the app's traffic.
+  - Turn on `SentryNavigatorObserver` on go_router for screen-load timing.
+  - Sample traces at 100% during beta and lower the rate for production.
+- **User context = Firebase uid + role only.** Set it on sign-in and clear it on sign-out. Set `sendDefaultPii: false`.
+  - **Scrub chat text, emails and names** from breadcrumbs and events in `beforeSend`/`beforeBreadcrumb`. Crash reports must not leak message content.
+  - Expected `FirebaseFunctionsException` codes (`resource-exhausted` = quota, `permission-denied`) are breadcrumbs, not errors, so they don't flood the alert feed.
+
+**Cloud Functions (`@sentry/google-cloud-serverless` or `@sentry/node`):**
+- One shared wrapper in `functions/src/shared/` that every exported function goes through. It captures exceptions with the function name and caller uid, then rethrows so behaviour doesn't change.
+- Expected `HttpsError`s (validation, quota, auth) are not reported. Only unexpected failures are.
+- Put the DSN in `functions/.env`.
+
+**Admin panel (`@sentry/nextjs`, client-side only — it's a static export):** lower priority. Add it after mobile and functions.
+
+**Alerts:** email or Slack on any new issue, and on a crash-free-session rate below 99%.
+
+**Store compliance:** update the App Store privacy label (Crash Data, Performance Data, linked to User ID) and the Privacy Policy (`web/privacy`) to name Sentry as a processor.
+
+### 5. Paywall — RevenueCat + Apple (Phase 7)
+Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect products, paid-apps agreement, RevenueCat project + `premium` entitlement, webhook, SDK keys, sandbox test).
+- **Decide first:** do institutions pay on the **web** (Stripe) or in the app (IAP)? Then build and enforce the institution gate (`upsertJobCard` + rules).
+- **Replace the fake institution paywall.** `institution_paywall_screen.dart` still has hard-coded prices and a Subscribe button that only waits a second and opens the dashboard (`// TODO: call RevenueCat`). It must render real Offerings (IAP) or hand off to the web (Stripe).
+- **Institution billing in Settings** *(tester feedback #4)*. The dead Change Plan / Cancel buttons were removed in the feedback round; the card now shows the real `sub_status`. Once billing exists, add a **Manage subscription** action that opens the store's subscription page (IAP: RevenueCat `showManageSubscriptions`) or the Stripe customer portal (web). Changing or cancelling a plan always happens there, never through our own button.
+- Terms/Privacy pages must be finalised by a lawyer before App Review.
+
+### 6. Android
+- `flutter build appbundle`.
+- Register debug + release SHA-1/SHA-256 in Firebase (Google sign-in) and on the Places/Maps key.
+- Set up a Play Integrity provider for App Check, an FCM channel and a release signing config.
+- Add the RevenueCat Android app (Play Console products).
+- Run the `TEST_MOBILE.md` suite on a device.
+
+### Backlog (unordered)
+- Account linking for same-email-different-provider (`account-exists-with-different-credential`)
+- FR3.2 user-controlled subject/distance filter on teacher Jobs deck
+- Deploy admin to Netlify, add its domain to Firebase authorized domains, set `ADMIN_URL` in `functions/.env`
+- Rotate Resend API key (mailbox ✅ and DMARC `p=quarantine` ✅ are done)
+- Password-reset link uses Firebase's default page (`edulinky-86123.firebaseapp.com`); host a branded action page on `edulinky.com` and set "Customize action URL" (tester feedback #14 follow-up — the email itself now passes SPF/DKIM/DMARC from `auth.edulinky.com`)
+- Speed up clean iOS builds: precompiled Firestore pod (`invertase/firestore-ios-sdk-frameworks`, version must match Firebase)
+- Migrate iOS from CocoaPods to Swift Package Manager deliberately (auto-migration disabled in `pubspec.yaml` after it half-converted the project); upgrade `firebase-functions` (deploy warns it's outdated)
+- Email-link (passwordless) sign-in — low priority
+- Work through the ⬜ cases in `TEST_MOBILE.md`

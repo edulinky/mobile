@@ -31,11 +31,16 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
   Uint8List? _avatarBytes;
   bool _loading = false;
 
+  // For an institution, display_name is the institution's name — it is what
+  // job cards, chats and notifications show — so we ask for that, not the
+  // person's own name, and don't pre-fill it with the name from step 1.
+  bool get _isInstitution => widget.registrationData['role'] == 'institution';
+
   @override
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController(
-      text: widget.registrationData['fullName'] ?? '',
+      text: _isInstitution ? '' : (widget.registrationData['fullName'] ?? ''),
     );
   }
 
@@ -78,6 +83,10 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
       _snack(l10n.errRestartRegistration);
       return;
     }
+    if (_isInstitution && displayName.isEmpty) {
+      _snack(l10n.errEnterInstitutionName);
+      return;
+    }
     if (_city == null) {
       _snack(l10n.errSelectCity);
       return;
@@ -108,7 +117,7 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
         lat: _city!.lat,
         lng: _city!.lng,
         placeId: _city!.placeId,
-        primarySubject: _subjectCtrl.text.trim(),
+        primarySubject: _isInstitution ? '' : _subjectCtrl.text.trim(),
       );
     } catch (e) {
       await repo.deleteCurrentUser();
@@ -175,7 +184,7 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
                               children: [
                                 const Icon(Icons.camera_alt_outlined, size: 28, color: AppColors.skyDark),
                                 const SizedBox(height: 4),
-                                Text(l10n.addProfilePhoto,
+                                Text(_isInstitution ? l10n.addInstitutionLogo : l10n.addProfilePhoto,
                                     style: const TextStyle(fontSize: 10, color: AppColors.skyDark, fontWeight: FontWeight.w600),
                                     textAlign: TextAlign.center),
                               ],
@@ -205,9 +214,9 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
               textCapitalization: TextCapitalization.words,
               textInputAction: TextInputAction.next,
               decoration: InputDecoration(
-                labelText: l10n.displayName,
-                hintText: l10n.displayNameHint,
-                prefixIcon: const Icon(Icons.badge_rounded),
+                labelText: _isInstitution ? l10n.institutionName : l10n.displayName,
+                hintText: _isInstitution ? l10n.institutionNameHint : l10n.displayNameHint,
+                prefixIcon: Icon(_isInstitution ? Icons.account_balance_rounded : Icons.badge_rounded),
               ),
             ),
             const SizedBox(height: 16),
@@ -232,18 +241,23 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
                 ),
               ),
             ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _subjectCtrl,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.done,
-              onFieldSubmitted: (_) => _submit(),
-              decoration: InputDecoration(
-                labelText: l10n.primarySubject,
-                hintText: l10n.primarySubjectHint,
-                prefixIcon: const Icon(Icons.menu_book_outlined),
+            // Institutions teach many subjects and name the subject on each
+            // job card instead, so a single "primary subject" doesn't fit them.
+            // (primary_subject only drives a student's swipe-quota bucket.)
+            if (!_isInstitution) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _subjectCtrl,
+                textCapitalization: TextCapitalization.sentences,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                decoration: InputDecoration(
+                  labelText: l10n.primarySubject,
+                  hintText: l10n.primarySubjectHint,
+                  prefixIcon: const Icon(Icons.menu_book_outlined),
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 28),
             PrimaryButton(label: l10n.createAccountBtn, onPressed: _submit, loading: _loading),
             const SizedBox(height: 16),

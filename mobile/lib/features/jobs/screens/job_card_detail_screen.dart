@@ -29,6 +29,14 @@ class JobCardDetailScreen extends ConsumerWidget {
         title: Text(l10n.jobDetailTitle,
             style: const TextStyle(
                 fontWeight: FontWeight.w800, color: AppColors.text)),
+        actions: [
+          IconButton(
+            tooltip: l10n.deleteJob,
+            icon: const Icon(Icons.delete_outline_rounded,
+                color: AppColors.error),
+            onPressed: () => _confirmDelete(context, ref),
+          ),
+        ],
       ),
       body: cards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -43,12 +51,79 @@ class JobCardDetailScreen extends ConsumerWidget {
       ),
     );
   }
+
+  Future<void> _confirmDelete(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.deleteJobTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.deleteJobBody),
+            const SizedBox(height: 12),
+            Text(l10n.deleteJobCloseTip,
+                style: const TextStyle(fontSize: 13, color: AppColors.text2)),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.deleteJobConfirm,
+                style: const TextStyle(
+                    color: AppColors.error, fontWeight: FontWeight.w700)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    final router = GoRouter.of(context);
+    try {
+      await ref.read(jobsRepositoryProvider).deleteJobCard(jobId);
+    } catch (e) {
+      debugPrint('[jobs] deleteJobCard failed: $e');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errDeleteJob)));
+      return;
+    }
+    router.pop();
+    messenger.showSnackBar(SnackBar(content: Text(l10n.jobDeletedConfirm)));
+  }
 }
 
 class _Body extends ConsumerWidget {
   const _Body({required this.job});
 
   final JobCard job;
+
+  /// Publish a draft, close an active card, reopen a closed one — and say so,
+  /// since otherwise only the button label changes.
+  Future<void> _toggleStatus(BuildContext context, WidgetRef ref) async {
+    final l10n = context.l10n;
+    final messenger = ScaffoldMessenger.of(context);
+    final confirm = job.isDraft
+        ? l10n.jobPublishedConfirm
+        : job.isActive
+            ? l10n.jobClosedConfirm
+            : l10n.jobReopenedConfirm;
+    try {
+      await ref
+          .read(jobsRepositoryProvider)
+          .setStatus(job.jobId, job.isActive ? 'closed' : 'active');
+    } catch (e) {
+      debugPrint('[jobs] setStatus failed: $e');
+      messenger.showSnackBar(SnackBar(content: Text(l10n.errJobStatus)));
+      return;
+    }
+    messenger.showSnackBar(SnackBar(content: Text(confirm)));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -118,10 +193,7 @@ class _Body extends ConsumerWidget {
               child: OutlinedButton.icon(
                 // A draft is published; an active card is closed; a closed card
                 // is reopened.
-                onPressed: () => ref.read(jobsRepositoryProvider).setStatus(
-                      job.jobId,
-                      job.isActive ? 'closed' : 'active',
-                    ),
+                onPressed: () => _toggleStatus(context, ref),
                 icon: Icon(
                     job.isActive
                         ? Icons.pause_circle_outline_rounded

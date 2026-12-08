@@ -119,6 +119,37 @@ class AuthRepository {
     await Fb.auth.signOut();
   }
 
+  /// Permanently deletes the signed-in account via the `deleteAccount` Cloud
+  /// Function, which removes the user's data and then the Auth user.
+  ///
+  /// For an Apple account we first revoke the Sign in with Apple token — Apple
+  /// requires it on account deletion, or the app stays listed under the user's
+  /// Apple ID. Revoking needs a fresh authorization code, so the Apple sheet is
+  /// shown once more. Returns `false` if the user cancels that sheet.
+  Future<bool> deleteAccount() async {
+    final user = Fb.auth.currentUser;
+    if (user == null) return false;
+
+    if (user.providerData.any((p) => p.providerId == 'apple.com')) {
+      final UserCredential cred;
+      try {
+        cred = await user.reauthenticateWithProvider(AppleAuthProvider());
+      } on FirebaseAuthException catch (e) {
+        if (e.code == 'canceled' ||
+            e.code == 'web-context-canceled' ||
+            e.code == 'user-cancelled') {
+          return false;
+        }
+        rethrow;
+      }
+      final code = cred.additionalUserInfo?.authorizationCode;
+      if (code != null) await Fb.auth.revokeTokenWithAuthorizationCode(code);
+    }
+
+    await Fb.functions.httpsCallable('deleteAccount').call<Object?>();
+    return true;
+  }
+
   Future<void> sendPasswordReset(String email) =>
       Fb.auth.sendPasswordResetEmail(email: email);
 

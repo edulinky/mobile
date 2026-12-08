@@ -17,28 +17,23 @@
 /// quietly degrades.
 ///
 /// When a custom subject shows up often enough, promote it here.
+///
+/// Kept in **alphabetical order** — it is shown as-is in the subject pickers.
 const List<String> kSubjectPresets = [
-  // Core sciences & maths
-  'Mathematics',
-  'Physics',
-  'Chemistry',
-  'Biology',
-  'Computer Science',
-
-  // Humanities & social sciences
-  'English',
-  'Literature',
-  'History',
-  'Geography',
-  'Economics',
-
-  // Languages
-  'Spanish',
-  'French',
-  'German',
-  'Mandarin',
-
-  // Arts
-  'Music',
   'Art',
+  'Biology',
+  'Chemistry',
+  'Computer Science',
+  'Economics',
+  'English',
+  'French',
+  'Geography',
+  'German',
+  'History',
+  'Literature',
+  'Mandarin',
+  'Mathematics',
+  'Music',
+  'Physics',
+  'Spanish',
 ];

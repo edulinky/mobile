@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_refs.dart';
 import '../models/chat_models.dart';
+import '../../auth/providers/auth_controller.dart';
 
 /// Matches and their message threads.
 ///
@@ -95,11 +96,13 @@ final matchesRepositoryProvider = Provider<MatchesRepository>((ref) {
 
 /// The signed-in user's matches, live.
 final matchesProvider = StreamProvider<List<MatchThread>>((ref) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(matchesRepositoryProvider).watchMatches();
 });
 
 /// One thread's messages, live.
 final messagesProvider =
     StreamProvider.family<List<ChatMessage>, String>((ref, matchId) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(matchesRepositoryProvider).watchMessages(matchId);
 });

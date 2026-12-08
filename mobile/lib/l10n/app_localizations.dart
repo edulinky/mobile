@@ -346,12 +346,6 @@ abstract class AppLocalizations {
   /// **'Display name'**
   String get displayName;
 
-  /// No description provided for @displayNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **'How should we call you?'**
-  String get displayNameHint;
-
   /// No description provided for @addProfilePhoto.
   ///
   /// In en, this message translates to:
@@ -904,6 +898,48 @@ abstract class AppLocalizations {
   /// **'Delete Account'**
   String get deleteAccount;
 
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your profile, photos, matches and messages, reviews and job posts. It can\'t be undone.'**
+  String get deleteAccountBody;
+
+  /// No description provided for @deleteAccountSubscriptionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account doesn\'t cancel a subscription. If you have one, cancel it first in your App Store or Google Play account settings.'**
+  String get deleteAccountSubscriptionNote;
+
+  /// No description provided for @deleteAccountConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete permanently'**
+  String get deleteAccountConfirmBtn;
+
+  /// No description provided for @deletingAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting your account…'**
+  String get deletingAccount;
+
+  /// No description provided for @errDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete your account. Please try again.'**
+  String get errDeleteAccount;
+
+  /// No description provided for @errOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link.'**
+  String get errOpenLink;
+
   /// No description provided for @mon.
   ///
   /// In en, this message translates to:
@@ -1147,7 +1183,7 @@ abstract class AppLocalizations {
   /// No description provided for @videoUrlHint.
   ///
   /// In en, this message translates to:
-  /// **'Paste a YouTube, TikTok or Vimeo link'**
+  /// **'Paste a YouTube or Vimeo link'**
   String get videoUrlHint;
 
   /// No description provided for @videoUrlLabel.
@@ -1348,6 +1384,90 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get closeJob;
 
+  /// No description provided for @deleteJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete job'**
+  String get deleteJob;
+
+  /// No description provided for @deleteJobTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this job post?'**
+  String get deleteJobTitle;
+
+  /// No description provided for @deleteJobBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It will be removed for everyone, and this can\'t be undone. Teachers who applied will see it\'s no longer available.'**
+  String get deleteJobBody;
+
+  /// No description provided for @deleteJobCloseTip.
+  ///
+  /// In en, this message translates to:
+  /// **'Might hire for it again? Close it instead — a closed job can be reopened.'**
+  String get deleteJobCloseTip;
+
+  /// No description provided for @deleteJobConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get deleteJobConfirm;
+
+  /// No description provided for @errDeleteJob.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not delete this job. Please try again.'**
+  String get errDeleteJob;
+
+  /// No description provided for @jobPostedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Job posted — teachers nearby who teach {subject} can now see it.'**
+  String jobPostedConfirm(String subject);
+
+  /// No description provided for @jobDraftSavedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved as a draft. Teachers won\'t see it until you publish it.'**
+  String get jobDraftSavedConfirm;
+
+  /// No description provided for @jobUpdatedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved.'**
+  String get jobUpdatedConfirm;
+
+  /// No description provided for @jobPublishedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Job published — teachers can now see it.'**
+  String get jobPublishedConfirm;
+
+  /// No description provided for @jobClosedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Job closed. Teachers can no longer see or apply to it.'**
+  String get jobClosedConfirm;
+
+  /// No description provided for @jobReopenedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Job reopened — teachers can see it again.'**
+  String get jobReopenedConfirm;
+
+  /// No description provided for @jobDeletedConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Job deleted.'**
+  String get jobDeletedConfirm;
+
+  /// No description provided for @errJobStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not update this job. Please try again.'**
+  String get errJobStatus;
+
   /// No description provided for @createJobTitle.
   ///
   /// In en, this message translates to:
@@ -1540,12 +1660,6 @@ abstract class AppLocalizations {
   /// **'ICT'**
   String get subjectICT;
 
-  /// No description provided for @subjectOther.
-  ///
-  /// In en, this message translates to:
-  /// **'Other (type your own)'**
-  String get subjectOther;
-
   /// No description provided for @manageSubscription.
   ///
   /// In en, this message translates to:
@@ -1587,6 +1701,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'e.g. Sunshine Academy'**
   String get institutionNameHint;
+
+  /// No description provided for @errEnterInstitutionName.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter your institution\'s name.'**
+  String get errEnterInstitutionName;
+
+  /// No description provided for @addInstitutionLogo.
+  ///
+  /// In en, this message translates to:
+  /// **'Add logo'**
+  String get addInstitutionLogo;
 
   /// No description provided for @institutionDescription.
   ///
@@ -1708,6 +1834,12 @@ abstract class AppLocalizations {
   /// **'Could not submit your certificate: {error}'**
   String errSubmitCertificate(String error);
 
+  /// No description provided for @displayNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How should we call you?'**
+  String get displayNameHint;
+
   /// No description provided for @adjustPhoto.
   ///
   /// In en, this message translates to:
@@ -1804,6 +1936,12 @@ abstract class AppLocalizations {
   /// **'Could not save your videos: {error}'**
   String errSaveVideos(String error);
 
+  /// No description provided for @errVideoUrlNotAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Only YouTube or Vimeo links (starting with https://) are supported.'**
+  String get errVideoUrlNotAllowed;
+
   /// No description provided for @hourlyRate.
   ///
   /// In en, this message translates to:
@@ -1827,6 +1965,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Institution Pro'**
   String get subscriptionProName;
+
+  /// No description provided for @institutionBetaFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Posting jobs is free during the beta.'**
+  String get institutionBetaFree;
 
   /// No description provided for @subscriptionRenews.
   ///
@@ -2080,11 +2224,35 @@ abstract class AppLocalizations {
   /// **'Choose a subject.'**
   String get errJobSubjectsRequired;
 
+  /// No description provided for @errSalaryRange.
+  ///
+  /// In en, this message translates to:
+  /// **'The maximum salary can\'t be less than the minimum salary.'**
+  String get errSalaryRange;
+
+  /// No description provided for @errSalaryInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the salary as a number, e.g. 1500.'**
+  String get errSalaryInvalid;
+
   /// No description provided for @jobSubjectHint.
   ///
   /// In en, this message translates to:
   /// **'e.g. Mathematics'**
   String get jobSubjectHint;
+
+  /// No description provided for @subjectSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search or type a subject'**
+  String get subjectSearchHint;
+
+  /// No description provided for @subjectUseCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Use “{subject}”'**
+  String subjectUseCustom(String subject);
 
   /// No description provided for @jobLevelLabel.
   ///
@@ -2356,6 +2524,12 @@ abstract class AppLocalizations {
   /// **'Applied'**
   String get applied;
 
+  /// No description provided for @jobNoLongerAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No longer available'**
+  String get jobNoLongerAvailable;
+
   /// No description provided for @noApplicationsYet.
   ///
   /// In en, this message translates to:
@@ -2463,12 +2637,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open this video.'**
   String get errOpenVideo;
-
-  /// No description provided for @subjectOtherLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Subject'**
-  String get subjectOtherLabel;
 
   /// No description provided for @writeReview.
   ///

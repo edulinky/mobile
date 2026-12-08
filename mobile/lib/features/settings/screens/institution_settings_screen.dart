@@ -5,6 +5,8 @@ import '../../../core/widgets/bottom_nav.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/extensions/l10n_extension.dart';
 import '../../auth/widgets/sign_out_action.dart';
+import '../widgets/account_actions.dart';
+import '../../premium/widgets/upgrade_card.dart';
 
 class InstitutionSettingsScreen extends ConsumerWidget {
   const InstitutionSettingsScreen({super.key});
@@ -12,6 +14,7 @@ class InstitutionSettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final isPremium = ref.watch(isPremiumProvider);
     return Scaffold(
       backgroundColor: AppColors.skyBg,
       body: SafeArea(
@@ -31,10 +34,18 @@ class InstitutionSettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildSubscriptionCard(context, l10n),
+                    _buildSubscriptionCard(context, l10n, isPremium),
                     const SizedBox(height: 24),
-                    _buildBillingSection(context, l10n),
-                    const SizedBox(height: 24),
+                    // Change Plan / Cancel used to sit here as dead buttons.
+                    // Institution billing isn't built yet (PLAN.md roadmap #5
+                    // decides web/Stripe vs in-app), and either way changing or
+                    // cancelling happens in the store or the billing portal,
+                    // not through a button of ours — so until then we show
+                    // the real state and nothing that pretends to act on it.
+                    if (isPremium) ...[
+                      const PremiumStatusCard(),
+                      const SizedBox(height: 24),
+                    ],
                     _buildAccountSection(context, ref, l10n),
                   ],
                 ),
@@ -47,7 +58,7 @@ class InstitutionSettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSubscriptionCard(BuildContext context, dynamic l10n) {
+  Widget _buildSubscriptionCard(BuildContext context, dynamic l10n, bool isPremium) {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -83,11 +94,13 @@ class InstitutionSettingsScreen extends ConsumerWidget {
               children: [
                 Text(l10n.currentPlan,
                     style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500)),
-                Text(context.l10n.subscriptionProName,
+                Text(isPremium ? l10n.subscriptionProName : l10n.freePlan,
                     style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 4),
-                Text(context.l10n.subscriptionRenews('21 May 2026'),
-                    style: TextStyle(color: Colors.white60, fontSize: 12)),
+                if (!isPremium) ...[
+                  const SizedBox(height: 4),
+                  Text(l10n.institutionBetaFree,
+                      style: TextStyle(color: Colors.white60, fontSize: 12)),
+                ],
               ],
             ),
           ),
@@ -96,33 +109,15 @@ class InstitutionSettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildBillingSection(BuildContext context, dynamic l10n) {
-    final items = [
-      (Icons.autorenew_rounded,   l10n.changePlan,           AppColors.text2, false, null),
-      (Icons.cancel_outlined,     l10n.cancelSubscription,   AppColors.error,  true, null),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(l10n.billingSection,
-            style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w800, color: AppColors.text)),
-        const SizedBox(height: 12),
-        _menuCard(items),
-      ],
-    );
-  }
-
   Widget _buildAccountSection(BuildContext context, WidgetRef ref, dynamic l10n) {
     final items = [
       (Icons.block_rounded, l10n.blockedUsers, AppColors.text2, false,
           () => context.push('/blocked')),
-      (Icons.help_outline_rounded,    l10n.helpAndSupport,  AppColors.text2, false, null),
-      (Icons.privacy_tip_outlined,    l10n.privacyPolicy,   AppColors.text2, false, null),
-      (Icons.gavel_rounded,           l10n.termsOfService,  AppColors.text2, false, null),
+      (Icons.help_outline_rounded,    l10n.helpAndSupport,  AppColors.text2, false, () => openSupport(context)),
+      (Icons.privacy_tip_outlined,    l10n.privacyPolicy,   AppColors.text2, false, () => openPrivacyPolicy(context)),
+      (Icons.gavel_rounded,           l10n.termsOfService,  AppColors.text2, false, () => openTerms(context)),
       (Icons.logout_rounded,          l10n.signOut,         AppColors.text2, false, () => confirmSignOut(context, ref)),
-      (Icons.delete_outline_rounded,  l10n.deleteAccount,   AppColors.error,  true, null),
+      (Icons.delete_outline_rounded,  l10n.deleteAccount,   AppColors.error,  true, () => confirmDeleteAccount(context, ref)),
     ];
 
     return Column(

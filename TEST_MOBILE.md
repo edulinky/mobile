@@ -35,6 +35,9 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 2.1 | Register **Student** | Splash → Get Started → step1 (name/email/pw/confirm) → step2 pick **Student** → step3 fill name/city/subject → Create account | Lands on `/student/discover`. Firebase: new Auth user + `users/{uid}` doc with `role:"student"`, `verified_status:"not_required"`, `sub_status:"free"` | ⬜ |
 | 2.2 | Register **Teacher** | Same, pick **Teacher** at step2 | Lands on `/cert-upload` → can reach `/pending`. Doc has `role:"teacher"`, `verified_status:"pending"` | ⬜ |
 | 2.3 | Register **Institution** | Same, pick **Institution** | Lands on `/institution/paywall`. Doc has `role:"institution"` | ⬜ |
+| 2.3a | Institution step 3 asks for the **institution's** name *(tester feedback #1)* | Register as Institution → step 3 | Field reads **Institution name** (hint "e.g. Sunshine Academy"), is **empty** (not pre-filled with your step-1 name), photo prompt says **Add logo**. Submitting with it blank → "Please enter your institution's name." The name entered becomes `display_name` and shows on job cards. Student/Teacher step 3 still shows **Display name** pre-filled | ⬜ |
+| 2.3b | No primary subject for institutions *(tester feedback #2)* | Register as Institution → step 3 | Only name, photo and city are shown — **no Primary subject field**. Doc has `primary_subject: ""`. Student/Teacher step 3 still shows it | ⬜ |
+| 2.3c | Institution profile shows the institution's name *(tester feedback #3)* | After 2.3a, open Profile → Institution Profile | **Institution name** shows what was entered at step 3, not your personal name | ⬜ |
 | 2.4 | Doc field sanity | Inspect any `users/{uid}` after register | Contains: `uid, role, email, display_name, primary_subject, geo_location{lat,lng,geohash,city,place_id}, sub_status, verified_status, is_banned:false, avg_rating:0, total_reviews:0, featured:false, created_at` | ⬜ |
 
 ### City picker — Places API (New) via App-Check proxy (register step-3)
@@ -75,6 +78,7 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 3.2 | Avatar optional | Register without picking a photo | Registration succeeds; no `photo_url` field | ⬜ |
 | 3.3 | Upload failure is non-fatal | (force by killing network right after account creation) | Snackbar "account is ready, but the photo could not be uploaded"; user still lands on their role home, account intact | ⬜ |
 | 3.4 | Teacher cert submits | Register as teacher → cert-upload → pick file(s) → Submit for review | Storage has `certs/{uid}/…`; `users/{uid}` gains `cert_paths` (array) + `cert_submitted_at`, `verified_status:"pending"`; lands on `/pending` | ⬜ |
+| 3.4a | **Documents-received email** *(tester feedback #12)* | Submit certificates as a teacher | "We've received your documents" arrives at the sign-up email, with the document count. A failed email never fails the submission (check logs for `receipt email failed`) | ⬜ |
 | 3.4a | **Multiple files** | Select 3 documents at once (or add them one at a time) | All 3 listed with name + size; all 3 upload; `cert_paths` has 3 entries | ⬜ |
 | 3.4b | **PDF accepted** | Select a `.pdf` certificate | Uploads (contentType `application/pdf`) — this is the common case and `image_picker` could not do it | ⬜ |
 | 3.4c | Remove before submit | Add 3 files → tap ✕ on one → Submit | Only the remaining 2 upload | ⬜ |
@@ -183,6 +187,9 @@ doc (what to test). Add a new section here whenever a phase lands.
 |---|------|-------|----------|--------|
 | 2.17 | Persist across restart | Sign in → fully close app → reopen | Skips splash/login, lands on role home (session persisted) | ⬜ |
 | 2.18 | Sign out | From settings, sign out | Returns to splash `/`; cannot reach role screens | ⬜ |
+| 2.18a | **Sign out → sign back in, same phone** *(tester feedback #15)* | Signed in, open Dashboard/Discover, Matches, Profile → sign out → sign in again **without closing the app** | Every screen loads normally — **no "permission denied"**. (Before the fix, data providers kept the error from the moment of sign-out.) | ✅ |
+| 2.18b | **Password reset → login** *(tester feedback #15)* | Forgot password → reset via the email link → sign in with the new password (app still running) | Dashboard, Matches and Profile load — no Firestore error | ✅ |
+| 2.18c | **Switch accounts on one phone** | Sign in as A (open Matches, Profile, Alerts) → sign out → sign in as B | B sees **only B's** profile, matches, alerts and deck — nothing of A's, no errors | ✅ |
 | 2.19 | Guard: unauth deep link | While signed out, attempt to reach any role route (e.g. `/student/discover`) | Redirects back to `/` | ⬜ |
 | 2.20 | Guard: entry bounce | While signed in, manually navigate to `/login` or `/` | Bounced to role home | ⬜ |
 
@@ -335,6 +342,7 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 5.33 | Can't fabricate a notification | Client write to `notifications/{me}/items` | **Denied** — else anyone could fake "you're verified" or "you matched with X" | ⬜ |
 | 5.34 | Can't read another's inbox | Read `notifications/{otherUid}/items` | **Denied** | ⬜ |
 | 5.35 | Owner may only flip `read` | Client update changing `title` or `type` on own item | **Denied**; changing only `read` is **allowed** | ⬜ |
+| 5.36 | Institution bell opens Activity *(tester feedback #6)* | Institution → Dashboard → tap the bell | **Activity** screen with a back arrow and **no** bottom nav (previously it showed the nav with **Matches** highlighted, so it looked like the Matches page). Back returns to the Dashboard. Same for student/teacher from Discover | ⬜ |
 
 ---
 
@@ -349,6 +357,16 @@ doc (what to test). Add a new section here whenever a phase lands.
 |---|------|-------|----------|--------|
 | 6.1 | Empty dashboard | New institution → Dashboard | "No job cards yet" — no mock listings | ⬜ |
 | 6.2 | Post a job | Tap **Post a job** → fill title/subject/description/salary/contract → Post | Card appears on the dashboard; `jobCards/{id}` created with `inst_id` = you, `status: "active"` | ⬜ |
+| 6.2a | Subject picker: sorted + searchable *(tester feedback #7, #8)* | Post a job → tap **Subject** | A sheet opens with a search box and the subjects in **A–Z** order (Art … Spanish). Typing `mat` narrows to **Mathematics** and offers **Use "mat"** last. Tap Mathematics → field shows it | ⬜ |
+| 6.2b | Own subject | In the sheet type `IELTS` → tap **Use "IELTS"** | Field shows IELTS; the job card saves `subject: "IELTS"` | ⬜ |
+| 6.2c | Preset spelling wins | Type `mathematics` → press Done on the keyboard | Field shows **Mathematics** (capitalised preset), no "Use …" row offered | ⬜ |
+| 6.2d | Edit keeps the subject | Edit an existing card | Subject field shows the saved subject; opening the sheet ticks it | ⬜ |
+| 6.2e | Job video link is restricted *(tester feedback #9)* | Post a job with video `https://www.tiktok.com/...` or any non-YouTube/Vimeo URL | Blocked: "Only YouTube or Vimeo links (starting with https://) are supported." A YouTube/Vimeo link saves. Hint reads "Paste a YouTube or Vimeo link" (no TikTok) | ⬜ |
+| 6.2f | **Server rejects a bad job video** | Call `upsertJobCard` directly with `videoUrl: "https://evil.example"` | Rejected `invalid-argument` — the app check is a convenience, this is the gate | ⬜ |
+| 6.2g | Salary range message *(tester feedback #10)* | Post a job with From `2000`, To `1500` | "The maximum salary can't be less than the minimum salary." — no `[firebase_functions/…]` text; nothing is saved | ⬜ |
+| 6.2h | Salary with separators | From `1,500`, To `2,000` | Saves 1500–2000 (previously the comma made the salary silently disappear) | ⬜ |
+| 6.2i | Unreadable / negative salary | From `abc` or `-5` | "Enter the salary as a number, e.g. 1500." | ⬜ |
+| 6.2j | Server errors read as sentences | Institution with no city set → Post a job | Snackbar says "Set your institution's city before posting a job." — not a raw exception | ⬜ |
 | 6.3 | **No location field** | Look at the create form | There is none — the card inherits your institution's verified city (shown as a note). The geohash is derived from it server-side | ⬜ |
 | 6.4 | Salary carries currency | Enter 1200–1800 | Shows `$1,200 – $1,800`; `currency` stored on the card | ⬜ |
 | 6.5 | Edit | Open a card → Edit → change the title → Save | Updated in place, no duplicate card | ⬜ |
@@ -399,6 +417,14 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 6.23 | **Applications are confidential** | Read `applications/{id}` as a third party | **Denied** — only the applicant and the institution may see who applied | ⬜ |
 | 6.24 | Non-teacher can't apply | Call `applyToJob` as a student | Rejected `permission-denied` | ⬜ |
 | 6.25 | Can't inflate applicant count | Client write to `jobCards/{id}.applicant_count` | **Denied** | ⬜ |
+| 6.26 | **Delete a job** *(tester feedback #11)* | Institution → open a job → trash icon (top right) → Delete | Dialog warns it's permanent and suggests Close instead. After Delete: back on the Dashboard, card gone; `jobCards/{id}` deleted; it leaves every teacher's Jobs deck | ⬜ |
+| 6.27 | Delete — cancel | Trash icon → Cancel | Nothing changes | ⬜ |
+| 6.28 | Applicants see it's gone | A teacher applied, then the institution deletes the job | Teacher's **My Applications** still lists it, with a grey **No longer available** badge (`applications/{id}.job_removed: true`). An existing chat with that institution is unaffected | ⬜ |
+| 6.29 | Can't delete someone else's job | Call `deleteJobCard` with another institution's `jobId` | Rejected `permission-denied` | ⬜ |
+| 6.30 | **Confirmations** *(tester feedback #12)* | Post a new job (subject Mathematics) | Back on the Dashboard with "Job posted — teachers nearby who teach Mathematics can now see it." | ⬜ |
+| 6.31 | Draft / edit confirmations | Save as draft; then edit an active job and save | "Saved as a draft. Teachers won't see it until you publish it." / "Changes saved." | ⬜ |
+| 6.32 | Status confirmations | On a job: Publish (draft) / Close (active) / Reopen (closed); Delete | "Job published…" / "Job closed. Teachers can no longer see or apply to it." / "Job reopened…" / "Job deleted." | ⬜ |
+| 6.33 | Status error is shown | Airplane mode → Close | "Could not update this job. Please try again." (previously failed silently) | ⬜ |
 
 ---
 
@@ -426,6 +452,25 @@ account** — never a real card. Without the keys the paywall correctly says
 | 7.13 | Cancellation keeps access | Cancel in the store settings | **Still premium until the period ends** (`CANCELLATION` means auto-renew off, not access off) — only `EXPIRATION` downgrades | ⬜ |
 | 7.14 | **Expiry downgrades** | Let a sandbox subscription expire | `sub_status: "free"`, quota back, and a teacher's `featured` **removed** — a sub you can cancel while keeping the perks is one nobody renews | ⬜ |
 | 7.15 | No keys → no crash | Run without `REVENUECAT_IOS_KEY` | App works; the paywall says subscriptions are unavailable | ⬜ |
+| 7.16 | Institution settings show the real plan *(tester feedback #4)* | Institution → Settings | Card shows **Free · Posting jobs is free during the beta** (no invented "renews 21 May" date). No dead **Change Plan** / **Cancel Subscription** buttons. Real plan changes arrive with the institution paywall (PLAN.md roadmap #5) | ⬜ |
+
+### Settings — account actions (feedback round, Dec 2026)
+
+**Prereq:** deploy `deleteAccount`. Use throwaway accounts — deletion is permanent.
+
+| # | Test | Steps | Expected | Status |
+|---|------|-------|----------|--------|
+| S.1 | Privacy / Terms open | Settings (each role) → Privacy Policy, then Terms of Service | Opens `edulinky.com/privacy` / `/terms` in the browser | ⬜ |
+| S.2 | Help & Support | Settings → Help & Support | Mail opens addressed to `support@edulinky.com`. On a simulator with no Mail app: "Could not open the link." — no crash | ⬜ |
+| S.3 | Delete — cancel | Settings → Delete Account → Cancel | Nothing happens; still signed in | ⬜ |
+| S.4 | Delete — warning is clear | Open the Delete dialog | States it's permanent **and** that a store subscription is not cancelled by deleting | ⬜ |
+| S.5 | **Delete a student** (email account) with a match + messages | Delete permanently | Back on the splash screen. Firebase: Auth user gone; `users/{uid}`, `swipes/{uid}`, `swipeQuotas/{uid}`, `notifications/{uid}`, the match **and its messages** gone; Storage `avatars/{uid}/` empty. The other person's Matches list no longer shows them | ⬜ |
+| S.6 | Delete a teacher with an approved review + an application | Delete permanently | Reviews about them gone; the job card's `applicant_count` drops by 1; `gallery/` + `certs/` folders empty. A review they **wrote** of another teacher is gone and that teacher's rating is recomputed | ⬜ |
+| S.7 | Delete an institution | Delete permanently | Its job cards **and** applications to them are gone; they leave every teacher's Jobs deck | ⬜ |
+| S.8 | **Apple account** | Signed in with Apple → Delete | Apple sheet appears once more (needed to revoke the token); after deleting, iPhone Settings → Apple ID → Sign in with Apple no longer lists EduLinky. Cancelling that sheet cancels the deletion | ⬜ |
+| S.9 | Records kept on purpose | Delete a user who was reported | `reports/` and `auditLog/` entries about them **still exist** (moderation evidence — the privacy policy says so) | ⬜ |
+| S.10 | Same email can sign up again | Register again with the deleted account's email | Works — a fresh account, none of the old data | ⬜ |
+| S.11 | **Deletion email** *(tester feedback #12)* | Delete an account whose sign-up email you can read | "Your EduLinky account has been deleted" arrives, including the reminder that a store subscription must be cancelled separately. Sent only after the deletion succeeded | ⬜ |
 
 ### Security (Phase 7 invariants)
 

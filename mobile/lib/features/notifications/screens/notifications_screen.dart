@@ -85,10 +85,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return '${d.inDays}d';
   }
 
-  /// Institutions reach Activity from the bottom nav; the other roles push it
-  /// from the bell in the Discover header.
-  bool get isTab => widget.role == NavRole.institution;
-
+  /// Where "back" goes when Activity was opened with nothing to pop to.
   String get _homeRoute => switch (widget.role) {
         NavRole.teacher => '/teacher/discover',
         NavRole.institution => '/institution/dashboard',
@@ -108,21 +105,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Padding(
-              padding: EdgeInsets.fromLTRB(isTab ? 20 : 8, 8, 20, 8),
+              padding: const EdgeInsets.fromLTRB(8, 8, 20, 8),
               child: Row(
                 children: [
-                  // The institution opens Activity as a bottom-nav TAB, which
-                  // replaces the stack — there is nothing to pop, and a back
-                  // button would blow up ("popped the last page off the stack").
-                  // Students and teachers push it from the bell, so they get one.
-                  if (!isTab)
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          size: 18, color: AppColors.text),
-                      onPressed: () => context.canPop()
-                          ? context.pop()
-                          : context.go(_homeRoute),
-                    ),
+                  // Every role pushes Activity from the bell, so there is always
+                  // a way back. (A deep link or push can land here with nothing
+                  // underneath — then back goes to the role's home.)
+                  IconButton(
+                    icon: const Icon(Icons.arrow_back_ios_new_rounded,
+                        size: 18, color: AppColors.text),
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go(_homeRoute),
+                  ),
                   Text(l10n.activityTitle,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800, color: AppColors.text)),
@@ -150,7 +145,6 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 },
               ),
             ),
-            if (isTab) BottomNav(currentIndex: 1, role: widget.role),
           ],
         ),
       ),

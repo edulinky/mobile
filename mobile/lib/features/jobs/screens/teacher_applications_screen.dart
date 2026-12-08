@@ -112,15 +112,17 @@ class _ApplicationTile extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
-              color: const Color(0xFFDCFCE7),
+              color: app.jobRemoved ? AppColors.skyBg : const Color(0xFFDCFCE7),
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              l10n.applied,
-              style: const TextStyle(
+              app.jobRemoved ? l10n.jobNoLongerAvailable : l10n.applied,
+              style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w700,
-                  color: Color(0xFF15803D)),
+                  color: app.jobRemoved
+                      ? AppColors.text2
+                      : const Color(0xFF15803D)),
             ),
           ),
         ],

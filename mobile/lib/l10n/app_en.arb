@@ -132,9 +132,6 @@
   "displayName": "Display name",
   "@displayName": {},
 
-  "displayNameHint": "How others will see you",
-  "@displayNameHint": {},
-
   "addProfilePhoto": "Add profile photo",
   "@addProfilePhoto": {},
 
@@ -270,7 +267,6 @@
 
   "messagesSection": "Messages",
   "@messagesSection": {},
-  "@matchesTitle": {},
 
   "noMatchesYet": "No matches yet",
   "@noMatchesYet": {},
@@ -351,7 +347,6 @@
 
   "connectBtn": "Connect",
   "@connectBtn": {},
-  "@messageBtnLabel": {},
 
   "myProfile": "My Profile",
   "@myProfile": {},
@@ -429,6 +424,27 @@
 
   "deleteAccount": "Delete Account",
   "@deleteAccount": {},
+
+  "deleteAccountTitle": "Delete your account?",
+  "@deleteAccountTitle": {},
+
+  "deleteAccountBody": "This permanently deletes your profile, photos, matches and messages, reviews and job posts. It can't be undone.",
+  "@deleteAccountBody": {},
+
+  "deleteAccountSubscriptionNote": "Deleting your account doesn't cancel a subscription. If you have one, cancel it first in your App Store or Google Play account settings.",
+  "@deleteAccountSubscriptionNote": {},
+
+  "deleteAccountConfirmBtn": "Delete permanently",
+  "@deleteAccountConfirmBtn": {},
+
+  "deletingAccount": "Deleting your account…",
+  "@deletingAccount": {},
+
+  "errDeleteAccount": "Could not delete your account. Please try again.",
+  "@errDeleteAccount": {},
+
+  "errOpenLink": "Could not open the link.",
+  "@errOpenLink": {},
 
   "mon": "Mon",
   "@mon": {},
@@ -546,7 +562,7 @@
   "addVideoUrl": "Add Video URL",
   "@addVideoUrl": {},
 
-  "videoUrlHint": "Paste a YouTube, TikTok or Vimeo link",
+  "videoUrlHint": "Paste a YouTube or Vimeo link",
   "@videoUrlHint": {},
 
   "videoUrlLabel": "Video {number}",
@@ -652,6 +668,48 @@
   "closeJob": "Close",
   "@closeJob": {},
 
+  "deleteJob": "Delete job",
+  "@deleteJob": {},
+
+  "deleteJobTitle": "Delete this job post?",
+  "@deleteJobTitle": {},
+
+  "deleteJobBody": "It will be removed for everyone, and this can't be undone. Teachers who applied will see it's no longer available.",
+  "@deleteJobBody": {},
+
+  "deleteJobCloseTip": "Might hire for it again? Close it instead \u2014 a closed job can be reopened.",
+  "@deleteJobCloseTip": {},
+
+  "deleteJobConfirm": "Delete",
+  "@deleteJobConfirm": {},
+
+  "errDeleteJob": "Could not delete this job. Please try again.",
+  "@errDeleteJob": {},
+
+  "jobPostedConfirm": "Job posted \u2014 teachers nearby who teach {subject} can now see it.",
+  "@jobPostedConfirm": {"placeholders": {"subject": {"type": "String"}}},
+
+  "jobDraftSavedConfirm": "Saved as a draft. Teachers won't see it until you publish it.",
+  "@jobDraftSavedConfirm": {},
+
+  "jobUpdatedConfirm": "Changes saved.",
+  "@jobUpdatedConfirm": {},
+
+  "jobPublishedConfirm": "Job published \u2014 teachers can now see it.",
+  "@jobPublishedConfirm": {},
+
+  "jobClosedConfirm": "Job closed. Teachers can no longer see or apply to it.",
+  "@jobClosedConfirm": {},
+
+  "jobReopenedConfirm": "Job reopened \u2014 teachers can see it again.",
+  "@jobReopenedConfirm": {},
+
+  "jobDeletedConfirm": "Job deleted.",
+  "@jobDeletedConfirm": {},
+
+  "errJobStatus": "Could not update this job. Please try again.",
+  "@errJobStatus": {},
+
   "createJobTitle": "Post a Job",
   "@createJobTitle": {},
 
@@ -753,9 +811,6 @@
   "subjectICT": "ICT",
   "@subjectICT": {},
 
-  "subjectOther": "Other",
-  "@subjectOther": {},
-
   "manageSubscription": "Manage Subscription",
   "@manageSubscription": {},
 
@@ -776,6 +831,12 @@
 
   "institutionNameHint": "e.g. Sunshine Academy",
   "@institutionNameHint": {},
+
+  "errEnterInstitutionName": "Please enter your institution's name.",
+  "@errEnterInstitutionName": {},
+
+  "addInstitutionLogo": "Add logo",
+  "@addInstitutionLogo": {},
 
   "institutionDescription": "Description",
   "@institutionDescription": {},
@@ -887,6 +948,9 @@
   "errSaveVideos": "Could not save your videos: {error}",
   "@errSaveVideos": {"placeholders": {"error": {"type": "String"}}},
 
+  "errVideoUrlNotAllowed": "Only YouTube or Vimeo links (starting with https://) are supported.",
+  "@errVideoUrlNotAllowed": {},
+
   "hourlyRate": "Hourly rate",
   "@hourlyRate": {},
 
@@ -898,6 +962,9 @@
 
   "subscriptionProName": "Institution Pro",
   "@subscriptionProName": {},
+
+  "institutionBetaFree": "Posting jobs is free during the beta.",
+  "@institutionBetaFree": {},
 
   "subscriptionRenews": "Active \u00b7 Renews {date}",
   "@subscriptionRenews": {"placeholders": {"date": {"type": "String"}}},
@@ -1025,8 +1092,20 @@
   "errJobSubjectsRequired": "Choose a subject.",
   "@errJobSubjectsRequired": {},
 
+  "errSalaryRange": "The maximum salary can't be less than the minimum salary.",
+  "@errSalaryRange": {},
+
+  "errSalaryInvalid": "Enter the salary as a number, e.g. 1500.",
+  "@errSalaryInvalid": {},
+
   "jobSubjectHint": "e.g. Mathematics",
   "@jobSubjectHint": {},
+
+  "subjectSearchHint": "Search or type a subject",
+  "@subjectSearchHint": {},
+
+  "subjectUseCustom": "Use \u201c{subject}\u201d",
+  "@subjectUseCustom": {"placeholders": {"subject": {"type": "String"}}},
 
   "jobLevelLabel": "Level / Key Stage",
   "@jobLevelLabel": {},
@@ -1163,6 +1242,9 @@
   "applied": "Applied",
   "@applied": {},
 
+  "jobNoLongerAvailable": "No longer available",
+  "@jobNoLongerAvailable": {},
+
   "noApplicationsYet": "No applications yet",
   "@noApplicationsYet": {},
 
@@ -1211,23 +1293,11 @@
   "subscriptionTerms": "Payment is charged to your store account at confirmation. The subscription renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel it in your account settings.",
   "@subscriptionTerms": {},
 
-  "termsOfService": "Terms of Service",
-  "@termsOfService": {},
-
-  "privacyPolicy": "Privacy Policy",
-  "@privacyPolicy": {},
-
   "videosLabel": "Intro videos",
   "@videosLabel": {},
 
   "errOpenVideo": "Could not open this video.",
   "@errOpenVideo": {},
-
-  "subjectOther": "Other (type your own)",
-  "@subjectOther": {},
-
-  "subjectOtherLabel": "Subject",
-  "@subjectOtherLabel": {},
 
   "writeReview": "Write a review",
   "@writeReview": {},

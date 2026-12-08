@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_refs.dart';
 import '../../matches/data/matches_repository.dart';
 import '../models/review.dart';
+import '../../auth/providers/auth_controller.dart';
 
 /// Reviews of a teacher.
 ///
@@ -75,11 +76,13 @@ final reviewsRepositoryProvider =
 
 final approvedReviewsProvider =
     StreamProvider.family<List<Review>, String>((ref, targetId) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(reviewsRepositoryProvider).watchApproved(targetId);
 });
 
 final myReviewProvider =
     StreamProvider.family<Review?, String>((ref, targetId) {
+  if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(reviewsRepositoryProvider).watchMine(targetId);
 });
 
