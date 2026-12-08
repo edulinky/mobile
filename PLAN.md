@@ -507,10 +507,14 @@ Collect the TestFlight feedback into a list and triage each item (**bug / UX / f
 
 **Tests:** add a `TEST_MOBILE.md` section (pending can save drafts but not publish; server rejects `active` for pending; approve → publish works + badge; reject → reason shown, resubmit; teachers never see an unverified institution's cards).
 
-### 4. Sentry — crash reporting + API monitoring — 🔄 IN PROGRESS
+### 4. Sentry — crash reporting + API monitoring — ✅ DONE (Dec 8, 2026)
 **Built (Dec 8, 2026), ships in `1.0.0+5`:** `core/monitoring/monitoring.dart` — `runWithMonitoring` (off without `SENTRY_DSN` in `dart_defines.json`), uid+role user context, email scrubbing, no screenshots/view hierarchy; **all 23 Cloud Function calls** go through `Fb.callable()` → `traceCallable` (span per call; expected codes are breadcrumbs, the rest are issues); `MonitoringProviderObserver` reports failing providers (the #15 class of bug); `SentryNavigatorObserver` on go_router. Dio turned out to be unused, so no `sentry_dio`. Functions: `shared/monitoring.ts` re-exports `onCall`/`onRequest`/`onDocument*` with a wrapper that reports unexpected errors and rethrows; `dataCollection` off (bodies/headers/query/cookies). DSNs: app in `dart_defines.json`, functions in `functions/.env`. Privacy policy lists Sentry.
 **Verified (Dec 8):** functions deployed (all 43) and reporting; app traces arrive from a release build on device (env `dev`); Dart symbols + 144 iOS dSYMs uploaded. **`sentry_flutter` pinned to 9.30.x** — 10.x is Swift-Package-Manager-only on iOS and this project stays on CocoaPods (moving to 10.x is part of the SPM migration in the backlog). `build_ipa.sh` uploads Dart symbols (`sentry_dart_plugin`, release name `com.edulinky.app@version+build` to match the app) **and** the archive's dSYMs (`sentry-cli`) when `SENTRY_AUTH_TOKEN` is set.
-**Still to do [You]:** alert rules in Sentry (new issue → email; crash-free sessions < 99%; functions spike); App Store privacy label (Crash Data, Performance Data — linked to user ID, not tracking). **Before production:** `tracesSampleRate` 1.0 → ~0.2.
+**Alerts (set up Dec 8, test email received):** "Send a notification for high priority issues" (email, **both projects**, all environments — so your own `dev` testing can email too; split per project if that gets noisy). Monitor **"Mobile — crash-free sessions < 99%"** (Releases · `crash_free_rate(session)`, 1 h, high < 99, resolve > 99.5, assigned to Charles) + alert on new / escalates / regresses → Member email.
+**Remaining follow-ups:**
+- [ ] Switch the crash-free monitor's environment to **`beta`** once a TestFlight build with Sentry has sent data (`beta` isn't listed until then).
+- [ ] App Store Connect privacy label: **Crash Data, Performance Data** — linked to user ID, not used for tracking. Before the next submission. **[You]**
+- [ ] Before production: `tracesSampleRate` 1.0 → ~0.2; confirm M.6 (no PII) on a real issue.
 
 **Why now:** testers are already running the app, and right now a crash only reaches us if someone reports it. This has to land **before** a wider beta or store release.
 
