@@ -1,9 +1,9 @@
-import {onDocumentWritten} from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
 import {DocumentSnapshot} from "firebase-admin/firestore";
 import {db} from "../shared/admin";
 import {notify} from "../shared/notify";
 import {alertAdmins} from "../shared/adminAlert";
+import {onDocumentWritten} from "../shared/monitoring";
 
 interface Contribution {
   count: number;

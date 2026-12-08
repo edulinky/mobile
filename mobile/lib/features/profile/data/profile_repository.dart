@@ -91,15 +91,13 @@ class ProfileRepository {
   /// the path is ours and enforces the 6-photo cap). Returns the Storage path.
   Future<String> addGalleryPhoto(Uint8List bytes) async {
     final path = await _storage.uploadGalleryPhoto(uid: _uid, bytes: bytes);
-    await Fb.functions
-        .httpsCallable('addGalleryPhoto')
+    await Fb.callable('addGalleryPhoto')
         .call<Object?>({'path': path});
     return path;
   }
 
   Future<void> removeGalleryPhoto(String path) async {
-    await Fb.functions
-        .httpsCallable('removeGalleryPhoto')
+    await Fb.callable('removeGalleryPhoto')
         .call<Object?>({'path': path});
   }
 
@@ -109,8 +107,7 @@ class ProfileRepository {
 
   /// Replaces the video links. Server-validated: https YouTube/Vimeo only, max 4.
   Future<void> setVideoLinks(List<String> links) async {
-    await Fb.functions
-        .httpsCallable('setVideoLinks')
+    await Fb.callable('setVideoLinks')
         .call<Object?>({'links': links});
   }
 
@@ -125,7 +122,7 @@ class ProfileRepository {
   /// Moves the user to a new city. Goes through a callable so the geohash is
   /// derived server-side from the coordinates.
   Future<void> setCity(SelectedCity city) async {
-    await Fb.functions.httpsCallable('updateLocation').call<Object?>({
+    await Fb.callable('updateLocation').call<Object?>({
       'city': city.city,
       'lat': city.lat,
       'lng': city.lng,
@@ -149,8 +146,7 @@ class ProfileRepository {
             contentType: f.contentType,
           )),
     );
-    await Fb.functions
-        .httpsCallable('submitCertification')
+    await Fb.callable('submitCertification')
         .call<Object?>({'certPaths': certPaths});
   }
 }

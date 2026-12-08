@@ -1,6 +1,6 @@
-import {onDocumentUpdated} from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
 import {notify} from "../shared/notify";
+import {onDocumentUpdated} from "../shared/monitoring";
 
 /**
  * Tells a teacher when their certificate is reviewed.

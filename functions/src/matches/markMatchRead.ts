@@ -1,5 +1,6 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {db} from "../shared/admin";
+import {onCall} from "../shared/monitoring";
 
 /**
  * Clears the caller's unread badge for a match, when they open the thread.

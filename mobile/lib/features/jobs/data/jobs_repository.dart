@@ -53,7 +53,7 @@ class JobsRepository {
     String videoUrl = '',
     bool draft = false,
   }) async {
-    final res = await Fb.functions.httpsCallable('upsertJobCard').call({
+    final res = await Fb.callable('upsertJobCard').call({
       'jobId': ?jobId,
       'title': title,
       'subject': subject,
@@ -72,16 +72,14 @@ class JobsRepository {
 
   /// `status` is one of: draft, active, closed.
   Future<void> setStatus(String jobId, String status) async {
-    await Fb.functions
-        .httpsCallable('setJobCardStatus')
+    await Fb.callable('setJobCardStatus')
         .call<Object?>({'jobId': jobId, 'status': status});
   }
 
   /// Permanently deletes the card. Applications to it are kept, marked
   /// `job_removed`, so teachers see it's gone rather than losing the record.
   Future<void> deleteJobCard(String jobId) async {
-    await Fb.functions
-        .httpsCallable('deleteJobCard')
+    await Fb.callable('deleteJobCard')
         .call<Object?>({'jobId': jobId});
   }
 
@@ -100,7 +98,7 @@ class JobsRepository {
   }
 
   Future<List<JobCard>> getJobCards({double? radiusKm}) async {
-    final res = await Fb.functions.httpsCallable('getJobCards').call({
+    final res = await Fb.callable('getJobCards').call({
       'radiusKm': ?radiusKm,
     });
     final list = (res.data as Map)['jobCards'] as List? ?? const [];
@@ -110,8 +108,7 @@ class JobsRepository {
   /// Right-swipe on a job card. One-directional: the institution is notified
   /// immediately; there is no mutual swipe and no match.
   Future<void> applyToJob(String jobId) async {
-    await Fb.functions
-        .httpsCallable('applyToJob')
+    await Fb.callable('applyToJob')
         .call<Object?>({'jobId': jobId});
   }
 }

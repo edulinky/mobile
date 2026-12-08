@@ -1,8 +1,9 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db} from "../shared/admin";
 import {matchIdFor} from "../matches/createMatch";
+import {onCall} from "../shared/monitoring";
 
 const MAX_COMMENT = 1000;
 

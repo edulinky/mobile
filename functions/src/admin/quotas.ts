@@ -1,8 +1,9 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {db} from "../shared/admin";
 import {requireAdmin, audit} from "../shared/adminGuard";
 import {limitsForRole} from "../shared/quotas";
+import {onCall} from "../shared/monitoring";
 
 /** The roles that actually swipe. An institution never does. */
 const QUOTA_ROLES = ["student", "teacher"];

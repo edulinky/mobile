@@ -1,9 +1,10 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {geohashForLocation} from "geofire-common";
 import {db} from "../shared/admin";
 import {isAllowedVideoUrl, VIDEO_URL_ERROR} from "../shared/videoUrls";
+import {onCall} from "../shared/monitoring";
 
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 2000;

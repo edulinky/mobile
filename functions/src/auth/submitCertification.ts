@@ -1,9 +1,10 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db, storage} from "../shared/admin";
 import {alertAdmins} from "../shared/adminAlert";
 import {sendMail} from "../shared/mailer";
+import {onCall} from "../shared/monitoring";
 
 const MAX_CERTS = 5;
 

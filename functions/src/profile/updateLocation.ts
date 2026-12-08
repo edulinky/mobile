@@ -1,7 +1,8 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {geohashForLocation} from "geofire-common";
 import {db} from "../shared/admin";
+import {onCall} from "../shared/monitoring";
 
 interface UpdateLocationData {
   city?: unknown;

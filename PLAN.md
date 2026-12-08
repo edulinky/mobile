@@ -484,7 +484,9 @@ function matchExists(matchId) {
 ### 2. Tester feedback round
 Collect the TestFlight feedback into a list and triage each item (**bug / UX / feature request / won't do**). Fix the bugs and cheap UX wins, then ship a new TestFlight build (`1.0.0+4`). Larger feature requests go onto this roadmap rather than into the build. Add a `TEST_MOBILE.md` case for every fixed bug so it stays fixed.
 
-### 3. Institution verification — verify before posting
+### 3. Institution verification — verify before posting — ⏸ DEFERRED (Dec 8, 2026)
+> Skipped for now in favour of Sentry. Not dropped: unverified institutions can still post jobs to teachers, so bring this back **before any public launch**. Blocked on the accepted-documents list.
+
 **Decided (Dec 2026, tester feedback #13): option A.** Today anyone can register as an institution and publish jobs at once, and teachers can't tell a real school from a fake one. Fake job posts ("pay a placement fee", "send your passport scan") are a known way to target job-seekers. Teacher verification protects students; this protects teachers.
 
 **Flow:** register → institution uploads proof of legitimacy → `verified_status: "pending"`. While pending it **can** complete its profile and save **drafts**, but **cannot publish** (no active job cards) → admin approves/rejects in the Verifications queue → on approval it can publish, and its cards carry a **Verified** badge. Rejected → can resubmit with a reason shown.
@@ -505,7 +507,10 @@ Collect the TestFlight feedback into a list and triage each item (**bug / UX / f
 
 **Tests:** add a `TEST_MOBILE.md` section (pending can save drafts but not publish; server rejects `active` for pending; approve → publish works + badge; reject → reason shown, resubmit; teachers never see an unverified institution's cards).
 
-### 4. Sentry — crash reporting + API monitoring
+### 4. Sentry — crash reporting + API monitoring — 🔄 IN PROGRESS
+**Built (Dec 8, 2026), ships in `1.0.0+5`:** `core/monitoring/monitoring.dart` — `runWithMonitoring` (off without `SENTRY_DSN` in `dart_defines.json`), uid+role user context, email scrubbing, no screenshots/view hierarchy; **all 23 Cloud Function calls** go through `Fb.callable()` → `traceCallable` (span per call; expected codes are breadcrumbs, the rest are issues); `MonitoringProviderObserver` reports failing providers (the #15 class of bug); `SentryNavigatorObserver` on go_router. Dio turned out to be unused, so no `sentry_dio`. Functions: `shared/monitoring.ts` re-exports `onCall`/`onRequest`/`onDocument*` with a wrapper that reports unexpected errors and rethrows; `dataCollection` off (bodies/headers/query/cookies). DSNs: app in `dart_defines.json`, functions in `functions/.env`. Privacy policy lists Sentry.
+**Still to do:** symbol/dSYM upload in `build_ipa.sh` (needs org slug + `SENTRY_AUTH_TOKEN`), alert rules, App Store privacy label, deploy functions.
+
 **Why now:** testers are already running the app, and right now a crash only reaches us if someone reports it. This has to land **before** a wider beta or store release.
 
 **Mobile (`sentry_flutter`):**

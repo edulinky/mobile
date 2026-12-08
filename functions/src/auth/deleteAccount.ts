@@ -1,8 +1,9 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue, Query} from "firebase-admin/firestore";
 import {auth, db, storage} from "../shared/admin";
 import {sendMail} from "../shared/mailer";
+import {onCall} from "../shared/monitoring";
 
 /**
  * Permanently deletes the caller's account and the data tied to it.

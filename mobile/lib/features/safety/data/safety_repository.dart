@@ -37,7 +37,7 @@ class SafetyRepository {
     required ReportReason reason,
     String details = '',
   }) async {
-    final res = await Fb.functions.httpsCallable('reportUser').call({
+    final res = await Fb.callable('reportUser').call({
       'reportedId': reportedId,
       'reason': reason.code,
       'details': details,
@@ -48,7 +48,7 @@ class SafetyRepository {
   /// Blocking is immediate and symmetric — neither party sees the other in
   /// discovery, neither can message, and any existing chat disappears.
   Future<void> setBlocked(String targetId, {required bool blocked}) async {
-    await Fb.functions.httpsCallable('blockUser').call<Object?>({
+    await Fb.callable('blockUser').call<Object?>({
       'targetId': targetId,
       'blocked': blocked,
     });

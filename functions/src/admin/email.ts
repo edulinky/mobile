@@ -1,5 +1,4 @@
-import {onCall, HttpsError, CallableRequest} from "firebase-functions/v2/https";
-import {onRequest} from "firebase-functions/v2/https";
+import {HttpsError, CallableRequest} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db} from "../shared/admin";
@@ -8,6 +7,7 @@ import {
   unsubscribeUrlFor,
   verifyUnsubscribeToken,
 } from "../shared/mailer";
+import {onCall, onRequest} from "../shared/monitoring";
 
 const MAX_SUBJECT = 200;
 const MAX_BODY = 10000;

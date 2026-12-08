@@ -81,7 +81,7 @@ class NotificationsRepository {
   /// Marks everything read (clears the nav badge) when the inbox is opened.
   Future<void> markAllRead() async {
     try {
-      await Fb.functions.httpsCallable('markNotificationsRead').call<Object?>();
+      await Fb.callable('markNotificationsRead').call<Object?>();
     } catch (_) {
       // A failed badge reset is not worth interrupting the user for.
     }

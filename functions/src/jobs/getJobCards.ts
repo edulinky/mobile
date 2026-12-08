@@ -1,8 +1,9 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {geohashQueryBounds, distanceBetween} from "geofire-common";
 import {db} from "../shared/admin";
 import {canonicalSubject} from "../shared/subjects";
+import {onCall} from "../shared/monitoring";
 
 const BATCH_SIZE = 10;
 const DEFAULT_RADIUS_KM = 50;

@@ -1,8 +1,9 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db} from "../shared/admin";
 import {notify} from "../shared/notify";
+import {onCall} from "../shared/monitoring";
 
 /**
  * A teacher right-swipes a Job Card.

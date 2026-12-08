@@ -34,6 +34,8 @@ import '../features/jobs/screens/institution_dashboard_screen.dart';
 import '../features/jobs/screens/job_card_create_screen.dart';
 import '../features/jobs/screens/job_card_detail_screen.dart';
 import '../features/jobs/models/job_card.dart';
+import 'package:sentry_flutter/sentry_flutter.dart';
+import '../core/monitoring/monitoring.dart';
 
 /// Home route for a given role, used by the redirect guard.
 String roleHome(String? role) {
@@ -84,6 +86,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
   return GoRouter(
     initialLocation: '/',
+    // Screen-load timing + navigation breadcrumbs (no-op without a DSN).
+    observers: [if (monitoringEnabled) SentryNavigatorObserver()],
     refreshListenable: authListenable,
     redirect: (context, state) {
       final auth = authListenable.value;

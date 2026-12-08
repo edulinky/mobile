@@ -1,7 +1,7 @@
-import {onDocumentCreated} from "firebase-functions/v2/firestore";
 import {FieldValue} from "firebase-admin/firestore";
 import {db} from "../shared/admin";
 import {notify} from "../shared/notify";
+import {onDocumentCreated} from "../shared/monitoring";
 
 /**
  * Fires when a message is written to a match thread.

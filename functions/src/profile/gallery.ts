@@ -1,7 +1,8 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db, storage} from "../shared/admin";
+import {onCall} from "../shared/monitoring";
 
 const MAX_GALLERY_PHOTOS = 6;
 

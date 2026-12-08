@@ -1,8 +1,8 @@
-import {onRequest} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import * as crypto from "crypto";
 import {FieldValue} from "firebase-admin/firestore";
 import {auth, db} from "../shared/admin";
+import {onRequest} from "../shared/monitoring";
 
 const WEBHOOK_SECRET = process.env.REVENUECAT_WEBHOOK_SECRET ?? "";
 

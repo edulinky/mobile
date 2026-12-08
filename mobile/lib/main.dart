@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:edulink/l10n/app_localizations.dart';
 import 'app/router.dart';
 import 'core/firebase/firebase_refs.dart';
+import 'core/monitoring/monitoring.dart';
 import 'core/notifications/push_service.dart';
 import 'core/purchases/purchase_service.dart';
 import 'features/auth/models/app_user.dart';
@@ -16,7 +17,9 @@ import 'core/theme/app_theme.dart';
 // `mobile/` directory before the first build, or this import will not resolve.
 import 'firebase_options.dart';
 
-Future<void> main() async {
+Future<void> main() => runWithMonitoring(_start);
+
+Future<void> _start() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
@@ -34,7 +37,10 @@ Future<void> main() async {
   // --dart-define-from-file, so the app runs fine without them.
   await PurchaseService.configure(Fb.auth.currentUser?.uid);
 
-  runApp(const ProviderScope(child: EduLinkApp()));
+  runApp(const ProviderScope(
+    observers: [MonitoringProviderObserver()],
+    child: EduLinkApp(),
+  ));
 }
 
 class EduLinkApp extends ConsumerWidget {
@@ -46,6 +52,8 @@ class EduLinkApp extends ConsumerWidget {
     // here because auth state is already the app-wide source of truth.
     ref.listen<AsyncValue<AppUser?>>(authStateProvider, (previous, next) {
       final user = next.valueOrNull;
+      // Crash reports carry the uid + role only; cleared on sign-out.
+      setMonitoringUser(uid: user?.uid, role: user?.role);
       if (user == null || !user.hasRole) return;
       if (previous?.valueOrNull?.uid == user.uid) return; // already registered
       pushService.registerForUser(user.uid);

@@ -44,7 +44,7 @@ class AuthRepository {
     required String placeId,
     String primarySubject = '',
   }) async {
-    final callable = Fb.functions.httpsCallable('completeRegistration');
+    final callable = Fb.callable('completeRegistration');
     await callable.call<Object?>({
       'role': role,
       'displayName': displayName,
@@ -146,7 +146,7 @@ class AuthRepository {
       if (code != null) await Fb.auth.revokeTokenWithAuthorizationCode(code);
     }
 
-    await Fb.functions.httpsCallable('deleteAccount').call<Object?>();
+    await Fb.callable('deleteAccount').call<Object?>();
     return true;
   }
 

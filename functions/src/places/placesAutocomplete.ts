@@ -1,5 +1,6 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
+import {onCall} from "../shared/monitoring";
 
 const PLACES_API_KEY = process.env.PLACES_API_KEY ?? "";
 

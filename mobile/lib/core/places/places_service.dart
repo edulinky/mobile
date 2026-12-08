@@ -40,7 +40,7 @@ class PlacesService {
     String input, {
     String? sessionToken,
   }) async {
-    final res = await Fb.functions.httpsCallable('placesAutocomplete').call({
+    final res = await Fb.callable('placesAutocomplete').call({
       'input': input,
       'sessionToken': ?sessionToken,
     });
@@ -64,7 +64,7 @@ class PlacesService {
     CityPrediction prediction, {
     String? sessionToken,
   }) async {
-    final res = await Fb.functions.httpsCallable('placeDetails').call({
+    final res = await Fb.callable('placeDetails').call({
       'placeId': prediction.placeId,
       'sessionToken': ?sessionToken,
     });

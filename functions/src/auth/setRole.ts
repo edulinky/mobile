@@ -1,6 +1,7 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {auth, db} from "../shared/admin";
 import {isAppRole} from "../shared/roles";
+import {onCall} from "../shared/monitoring";
 
 interface SetRoleData {
   uid?: unknown;

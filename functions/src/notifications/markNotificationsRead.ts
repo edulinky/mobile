@@ -1,5 +1,6 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {db} from "../shared/admin";
+import {onCall} from "../shared/monitoring";
 
 /** Marks all of the caller's notifications read (clearing the nav badge). */
 export const markNotificationsRead = onCall(async (request) => {

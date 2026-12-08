@@ -72,8 +72,7 @@ class MatchesRepository {
   /// no swipe quota, and the application is already the teacher's one-sided
   /// "yes". Returns the new (or existing, if already connected) matchId.
   Future<String> connectWithApplicant(String teacherUid) async {
-    final res = await Fb.functions
-        .httpsCallable('connectWithApplicant')
+    final res = await Fb.callable('connectWithApplicant')
         .call({'teacherId': teacherUid});
     return ((res.data as Map)['matchId'] ?? '') as String;
   }
@@ -81,8 +80,7 @@ class MatchesRepository {
   /// Clears my unread badge for this match.
   Future<void> markRead(String matchId) async {
     try {
-      await Fb.functions
-          .httpsCallable('markMatchRead')
+      await Fb.callable('markMatchRead')
           .call<Object?>({'matchId': matchId});
     } catch (_) {
       // A failed badge reset is not worth interrupting the user for.

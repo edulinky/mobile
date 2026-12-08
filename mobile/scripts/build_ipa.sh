@@ -47,8 +47,18 @@ flutter clean >/dev/null
 rm -rf build
 
 # --- build -------------------------------------------------------------------
+# With SENTRY_AUTH_TOKEN set, Dart debug info is split out and uploaded to
+# Sentry (with the iOS dSYMs) so release crash reports are readable. Without
+# it the build still works; crashes just symbolicate less well.
+SYMBOL_FLAGS=()
+if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
+  SYMBOL_FLAGS=(--split-debug-info=build/debug-info)
+else
+  echo "⚠ SENTRY_AUTH_TOKEN not set — building without the Sentry symbol upload."
+fi
+
 echo "▸ Building release IPA…"
-PATH="$WRAPPER:$PATH" flutter build ipa --release --dart-define-from-file="$DEFINES"
+PATH="$WRAPPER:$PATH" flutter build ipa --release --dart-define-from-file="$DEFINES" ${SYMBOL_FLAGS[@]+"${SYMBOL_FLAGS[@]}"}
 
 # --- verify the native-assets framework targets the device -------------------
 # Apple LC_BUILD_VERSION platform: 2 = iOS (device), 7 = iOS Simulator.
@@ -74,6 +84,12 @@ if [ -f "$FW" ]; then
   esac
 else
   echo "• objective_c.framework not embedded (statically linked) — nothing to verify."
+fi
+
+# --- Sentry symbols ----------------------------------------------------------
+if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
+  echo "▸ Uploading debug symbols to Sentry…"
+  dart run sentry_dart_plugin
 fi
 
 echo

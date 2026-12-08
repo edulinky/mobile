@@ -65,7 +65,7 @@ class DiscoverRepository {
     double? radiusKm,
     bool includePassed = false,
   }) async {
-    final res = await Fb.functions.httpsCallable('getCandidates').call({
+    final res = await Fb.callable('getCandidates').call({
       'radiusKm': ?radiusKm,
       // Re-shows people you PASSED. Never people you liked — that like is
       // already pending, and showing them again would let you like them twice.
@@ -106,7 +106,7 @@ class DiscoverRepository {
     required String targetId,
     required bool liked,
   }) async {
-    final res = await Fb.functions.httpsCallable('recordSwipe').call({
+    final res = await Fb.callable('recordSwipe').call({
       'targetId': targetId,
       'liked': liked,
     });
@@ -118,7 +118,7 @@ class DiscoverRepository {
   }
 
   Future<SwipeQuota> getQuota() async {
-    final res = await Fb.functions.httpsCallable('getSwipeQuota').call();
+    final res = await Fb.callable('getSwipeQuota').call();
     final m = res.data as Map;
     return SwipeQuota(
       unlimited: m['unlimited'] == true,

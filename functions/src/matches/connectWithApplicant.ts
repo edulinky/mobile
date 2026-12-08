@@ -1,8 +1,9 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {db} from "../shared/admin";
 import {createMatchInTx, matchIdFor} from "./createMatch";
 import {notify} from "../shared/notify";
+import {onCall} from "../shared/monitoring";
 
 /**
  * An institution "Connects" with a teacher who applied to one of its jobs.

@@ -34,6 +34,7 @@ dependencies:
   purchases_flutter: ^10.4.1
   sign_in_with_apple: ^8.1.0
   image: ^4.8.0
+  sentry_flutter: ^10.7.0
 
 dev_dependencies:
   flutter_test:
@@ -41,6 +42,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   build_runner: ^2.4.15
   riverpod_generator: ^2.6.5
+  sentry_dart_plugin: ^3.6.0
 
 flutter:
   uses-material-design: true
@@ -50,3 +52,14 @@ flutter:
     # Package Manager, which half-converted this project (the Podfile is
     # non-standard) and broke device builds. Migrating is its own task.
     enable-swift-package-manager: false
+
+# Sentry debug-symbol upload (`dart run sentry_dart_plugin`, run by
+# scripts/build_ipa.sh). The auth token comes from SENTRY_AUTH_TOKEN in the
+# environment — never put it here.
+sentry:
+  org: edulinky01
+  project: edulinky-mobile
+  upload_debug_symbols: true
+  upload_sources: false
+  symbols_path: build/debug-info
+  ignore_missing: true

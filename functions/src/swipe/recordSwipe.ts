@@ -1,4 +1,4 @@
-import {onCall, HttpsError} from "firebase-functions/v2/https";
+import {HttpsError} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {db} from "../shared/admin";
@@ -10,6 +10,7 @@ import {
 } from "../shared/quotas";
 import {createMatchInTx} from "../matches/createMatch";
 import {notify} from "../shared/notify";
+import {onCall} from "../shared/monitoring";
 
 interface QuotaState {
   windowStart: number;

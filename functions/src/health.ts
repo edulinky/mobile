@@ -1,5 +1,5 @@
-import {onCall} from "firebase-functions/v2/https";
 import {logger} from "firebase-functions/v2";
+import {onCall} from "./shared/monitoring";
 
 /**
  * Health check callable — verifies the Functions pipeline end-to-end from the

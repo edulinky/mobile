@@ -24,7 +24,7 @@ class ReviewsRepository {
     required int rating,
     String comment = '',
   }) async {
-    await Fb.functions.httpsCallable('submitReview').call<Object?>({
+    await Fb.callable('submitReview').call<Object?>({
       'targetId': targetId,
       'rating': rating,
       'comment': comment,

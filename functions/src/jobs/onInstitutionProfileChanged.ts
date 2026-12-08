@@ -1,6 +1,6 @@
-import {onDocumentUpdated} from "firebase-functions/v2/firestore";
 import {logger} from "firebase-functions/v2";
 import {db} from "../shared/admin";
+import {onDocumentUpdated} from "../shared/monitoring";
 
 /** Firestore batched writes cap out at 500 operations. */
 const BATCH_SIZE = 500;

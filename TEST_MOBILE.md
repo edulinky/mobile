@@ -576,6 +576,21 @@ rating until an admin approves it (admin side: **TEST_ADMIN.md § Reviews**).
 
 ---
 
+## Monitoring — Sentry (roadmap #4)
+
+**Prereq:** `SENTRY_DSN` in `dart_defines.json`; functions deployed with `SENTRY_DSN` in `functions/.env`.
+
+| # | Test | Steps | Expected | Status |
+|---|------|-------|----------|--------|
+| M.1 | Off without a DSN | Run without `SENTRY_DSN` | App works exactly as before; nothing sent | ⬜ |
+| M.2 | Crash is reported | Debug build: throw from a button (temporary test code) | Issue in `edulinky-mobile`, environment `dev`, release `com.edulinky.app@1.0.0+N`, user = uid + role only | ⬜ |
+| M.3 | API timing | Use the app (swipe, open jobs) | Performance → transactions/spans named after each function (`recordSwipe`, `getJobCards`…) | ⬜ |
+| M.4 | Expected errors are quiet | Run out of swipes; submit an invalid job form | **No** issue — only breadcrumbs (`recordSwipe → resource-exhausted`) | ⬜ |
+| M.5 | Provider failures surface | Reproduce a Firestore permission error (e.g. temporarily read another user's private doc) | Issue tagged `provider` | ⬜ |
+| M.6 | **No PII** | Open any issue | No name, email or message text anywhere (exception text, breadcrumbs, user) | ⬜ |
+| M.7 | Functions error reported | Force an unexpected error in a function (emulator or a test deploy) | Issue in `edulinky-functions` tagged `function=<name>`; a normal `invalid-argument` is **not** reported | ⬜ |
+| M.8 | Sign-out clears user | Sign out, trigger an error | Event has no user | ⬜ |
+
 ## Deferred / not yet testable (tracked here so we don't forget)
 
 - ⏭️ Profile photo upload (picked at step3 but not uploaded) — **Phase 3** (Storage)
