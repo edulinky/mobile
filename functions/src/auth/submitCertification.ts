@@ -3,6 +3,7 @@ import {logger} from "firebase-functions/v2";
 import {FieldValue} from "firebase-admin/firestore";
 import {db, storage} from "../shared/admin";
 import {alertAdmins} from "../shared/adminAlert";
+import {sendMail} from "../shared/mailer";
 
 const MAX_CERTS = 5;
 
@@ -97,6 +98,28 @@ export const submitCertification = onCall(async (request) => {
     panelPath: "/",
     data: {uid},
   });
+
+  // Approval can take days, and until now the teacher heard nothing between
+  // submitting and the verdict. A receipt removes the "did it go through?".
+  // Best effort: the submission is already in the queue either way.
+  if (email) {
+    try {
+      await sendMail({
+        to: email,
+        subject: "We've received your documents",
+        body:
+          `Hi ${name},\n\n` +
+          `Thanks — we've received the ${certPaths.length} document(s) you ` +
+          "submitted for verification. Our team will review them, usually " +
+          "within 1–2 business days.\n\n" +
+          "We'll email you and let you know in the app as soon as you're " +
+          "approved. Until then, your profile isn't visible to students or " +
+          "institutions.\n\n— The EduLinky team",
+      });
+    } catch (e) {
+      logger.warn("submitCertification: receipt email failed", {uid, e});
+    }
+  }
 
   logger.info("submitCertification", {uid, count: certPaths.length});
   return {ok: true, verifiedStatus: "pending", count: certPaths.length};

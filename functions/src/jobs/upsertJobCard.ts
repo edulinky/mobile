@@ -3,6 +3,7 @@ import {logger} from "firebase-functions/v2";
 import {FieldValue, Timestamp} from "firebase-admin/firestore";
 import {geohashForLocation} from "geofire-common";
 import {db} from "../shared/admin";
+import {isAllowedVideoUrl, VIDEO_URL_ERROR} from "../shared/videoUrls";
 
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 2000;
@@ -84,8 +85,15 @@ export const upsertJobCard = onCall(async (request) => {
 
   const salaryMin = typeof d.salaryMin === "number" ? d.salaryMin : null;
   const salaryMax = typeof d.salaryMax === "number" ? d.salaryMax : null;
+  if ((salaryMin !== null && salaryMin < 0) ||
+      (salaryMax !== null && salaryMax < 0)) {
+    throw new HttpsError("invalid-argument", "Salary can't be negative.");
+  }
   if (salaryMin !== null && salaryMax !== null && salaryMin > salaryMax) {
-    throw new HttpsError("invalid-argument", "Minimum salary exceeds maximum.");
+    throw new HttpsError(
+      "invalid-argument",
+      "The maximum salary can't be less than the minimum salary."
+    );
   }
 
   const inst = await db.collection("users").doc(uid).get();
@@ -107,6 +115,13 @@ export const upsertJobCard = onCall(async (request) => {
       "failed-precondition",
       "Set your institution's city before posting a job."
     );
+  }
+
+  // Teachers open this link from the job card — same allowlist as profile
+  // videos, or a job post becomes a way to send teachers to any site at all.
+  const videoUrl = typeof d.videoUrl === "string" ? d.videoUrl.trim() : "";
+  if (videoUrl && !isAllowedVideoUrl(videoUrl)) {
+    throw new HttpsError("invalid-argument", VIDEO_URL_ERROR);
   }
 
   const ref = jobId ?
@@ -140,7 +155,7 @@ export const upsertJobCard = onCall(async (request) => {
       salary_period: salaryPeriod,
       start_at: startAtMs === null ? null : Timestamp.fromMillis(startAtMs),
       currency: (inst.get("currency") as string) ?? "USD",
-      video_url: typeof d.videoUrl === "string" ? d.videoUrl.trim() : "",
+      video_url: videoUrl,
       geo_location: {
         lat: geo.lat,
         lng: geo.lng,
@@ -186,4 +201,43 @@ export const setJobCardStatus = onCall(async (request) => {
 
   await ref.update({status, updated_at: FieldValue.serverTimestamp()});
   return {ok: true, status};
+});
+
+/**
+ * Permanently deletes one of the caller's job cards — a card posted by mistake,
+ * or one that will never be reopened. (Closing stays the way to pause a card.)
+ *
+ * Applications to it are **kept, marked `job_removed`**, not deleted: a teacher's
+ * My Applications should say the job is gone, not silently lose the record of
+ * having applied. Any chat started from an application is its own match, and is
+ * untouched.
+ */
+export const deleteJobCard = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) {
+    throw new HttpsError("unauthenticated", "You must be signed in.");
+  }
+  const jobId = typeof request.data?.jobId === "string" ? request.data.jobId : "";
+  if (!jobId) {
+    throw new HttpsError("invalid-argument", "jobId is required.");
+  }
+
+  const ref = db.collection("jobCards").doc(jobId);
+  const snap = await ref.get();
+  if (!snap.exists) return {ok: true}; // already gone — a retry is success
+  if (snap.get("inst_id") !== uid) {
+    throw new HttpsError("permission-denied", "That is not your job card.");
+  }
+
+  const apps = await db
+    .collection("applications")
+    .where("job_id", "==", jobId)
+    .get();
+  const batch = db.batch();
+  apps.docs.forEach((a) => batch.update(a.ref, {job_removed: true}));
+  batch.delete(ref);
+  await batch.commit();
+
+  logger.info("deleteJobCard", {uid, jobId, applications: apps.size});
+  return {ok: true};
 });
