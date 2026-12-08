@@ -1,0 +1,15 @@
+#!/bin/bash
+# macOS 26 stamps build output with xattrs (com.apple.provenance etc.) and
+# re-adds them as soon as they are removed, so codesign fails with "resource
+# fork, Finder information, or similar detritus not allowed". Flutter's
+# xcode_backend.sh calls `codesign` by name, so the Flutter script phases put
+# this directory first on PATH. Signing calls get --strip-disallowed-xattrs;
+# everything else passes straight through. (Xcode's own CodeSign step and the
+# CocoaPods embed script use /usr/bin/codesign directly — those are covered by
+# OTHER_CODE_SIGN_FLAGS in Flutter/*.xcconfig.)
+for arg in "$@"; do
+  if [[ "$arg" == "--sign" || "$arg" == "-s" ]]; then
+    exec /usr/bin/codesign --strip-disallowed-xattrs "$@"
+  fi
+done
+exec /usr/bin/codesign "$@"

@@ -45,3 +45,8 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true
+  config:
+    # Stay on CocoaPods for now. Newer Flutter SDKs auto-migrate iOS to Swift
+    # Package Manager, which half-converted this project (the Podfile is
+    # non-standard) and broke device builds. Migrating is its own task.
+    enable-swift-package-manager: false

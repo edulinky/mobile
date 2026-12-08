@@ -1,2 +1,8 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.debug.xcconfig"
 #include "Generated.xcconfig"
+
+// macOS 26 stamps build output with xattrs (com.apple.provenance etc.) that
+// codesign rejects: "resource fork, Finder information, or similar detritus".
+// Xcode and the CocoaPods embed script call /usr/bin/codesign by absolute path,
+// so a PATH wrapper cannot reach them; both read this setting.
+OTHER_CODE_SIGN_FLAGS = $(inherited) --strip-disallowed-xattrs

@@ -292,7 +292,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "WRAPPER_DIR=$(mktemp -d)\ncat > \"$WRAPPER_DIR/codesign\" << 'CSEOF'\n#!/bin/bash\nfor arg in \"$@\"; do\n  if [[ -e \"$arg\" ]]; then xattr -cr \"$arg\" 2>/dev/null; fi\ndone\nexec /usr/bin/codesign \"$@\"\nCSEOF\nchmod +x \"$WRAPPER_DIR/codesign\"\nexport PATH=\"$WRAPPER_DIR:$PATH\"\n/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin\nrm -rf \"$WRAPPER_DIR\"\n";
+			shellScript = "export PATH=\"${SRCROOT}/scripts/codesign-shim:$PATH\"\n/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" embed_and_thin\n";
 		};
 		42B9B9185504BD005545760C /* [CP] Embed Pods Frameworks */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -363,7 +363,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build\n";
+			shellScript = "export PATH=\"${SRCROOT}/scripts/codesign-shim:$PATH\"\n/bin/sh \"$FLUTTER_ROOT/packages/flutter_tools/bin/xcode_backend.sh\" build\n";
 		};
 		B129DE3429C46991386E9521 /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
