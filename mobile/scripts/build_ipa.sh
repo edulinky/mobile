@@ -6,10 +6,11 @@
 # this machine:
 #
 #   1. macOS 26 stamps disallowed xattrs on build output, which fail codesign.
-#      We prepend ~/.edulinky-bin (a codesign wrapper that passes
-#      --strip-disallowed-xattrs) to PATH for the build only — no global change,
-#      so a second app/team on this Mac is untouched. See
-#      scripts/add_google_url_scheme.sh's sibling note / the codesign wrapper.
+#      The project handles this itself: ios/scripts/codesign-shim (put on PATH
+#      by the Flutter build phases) and OTHER_CODE_SIGN_FLAGS in
+#      ios/Flutter/*.xcconfig. We also put the shim on PATH here for the
+#      archive/export steps xcodebuild runs outside those phases — for this
+#      command only, so a second app/team on this Mac is untouched.
 #
 #   2. `flutter run` on a Simulator populates build/native_assets/ with a
 #      *simulator* build of objective_c.framework (from path_provider_foundation),
@@ -26,23 +27,13 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$DIR"
 
-WRAPPER="$HOME/.edulinky-bin"
+WRAPPER="$DIR/ios/scripts/codesign-shim"
 DEFINES="dart_defines.json"
 
 # --- preflight ---------------------------------------------------------------
 if [ ! -x "$WRAPPER/codesign" ]; then
-  echo "✗ codesign wrapper missing at $WRAPPER/codesign"
-  echo "  Recreate it (no sudo):"
-  echo "    mkdir -p ~/.edulinky-bin && cat > ~/.edulinky-bin/codesign <<'EOF'"
-  echo "    #!/bin/bash"
-  echo "    for arg in \"\$@\"; do"
-  echo "      if [[ \"\$arg\" == \"--sign\" || \"\$arg\" == \"-s\" ]]; then"
-  echo "        exec /usr/bin/codesign --strip-disallowed-xattrs \"\$@\""
-  echo "      fi"
-  echo "    done"
-  echo "    exec /usr/bin/codesign \"\$@\""
-  echo "    EOF"
-  echo "    chmod +x ~/.edulinky-bin/codesign"
+  echo "✗ codesign shim missing or not executable: $WRAPPER/codesign"
+  echo "  It is tracked in git — restore it with: git checkout -- ios/scripts/codesign-shim"
   exit 1
 fi
 if [ ! -f "$DEFINES" ]; then
