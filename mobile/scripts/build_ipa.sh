@@ -90,6 +90,16 @@ fi
 if [ -n "${SENTRY_AUTH_TOKEN:-}" ]; then
   echo "▸ Uploading debug symbols to Sentry…"
   dart run sentry_dart_plugin
+  # The plugin uploads the Dart symbols only. The iOS dSYMs (app + every
+  # framework) are what make a *native* crash readable, so upload those too,
+  # with the sentry-cli the plugin just downloaded.
+  CLI=".dart_tool/pub/bin/sentry_dart_plugin/sentry-cli"
+  DSYMS="build/ios/archive/Runner.xcarchive/dSYMs"
+  if [ -x "$CLI" ] && [ -d "$DSYMS" ]; then
+    "$CLI" debug-files upload --org edulinky01 --project edulinky-mobile "$DSYMS"
+  else
+    echo "⚠ Could not upload dSYMs (missing $CLI or $DSYMS)."
+  fi
 fi
 
 echo

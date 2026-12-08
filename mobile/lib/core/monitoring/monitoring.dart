@@ -36,8 +36,9 @@ Future<void> runWithMonitoring(FutureOr<void> Function() appRunner) async {
       // Every call is traced during the beta; lower this for production.
       o.tracesSampleRate = 1.0;
       o.sendDefaultPii = false;
+      // Screens show chat and profiles: no screenshots. (The view-hierarchy
+      // attachment is off by default in this SDK version — keep it that way.)
       o.attachScreenshot = false;
-      o.attachViewHierarchy = false;
       o.beforeSend = (event, hint) {
         for (final ex in event.exceptions ?? const <SentryException>[]) {
           ex.value = _scrub(ex.value);
