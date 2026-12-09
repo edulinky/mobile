@@ -565,5 +565,6 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 - Password-reset link uses Firebase's default page (`edulinky-86123.firebaseapp.com`); host a branded action page on `edulinky.com` and set "Customize action URL" (tester feedback #14 follow-up — the email itself now passes SPF/DKIM/DMARC from `auth.edulinky.com`)
 - Speed up clean iOS builds: precompiled Firestore pod (`invertase/firestore-ios-sdk-frameworks`, version must match Firebase)
 - Migrate iOS from CocoaPods to Swift Package Manager deliberately (auto-migration disabled in `pubspec.yaml` after it half-converted the project); upgrade `firebase-functions` (deploy warns it's outdated)
+- Branded iOS launch screen — `flutter build ipa` warns the launch image is still Flutter's default placeholder (`ios/Runner/Assets.xcassets/LaunchImage.imageset`); fix before App Store release
 - Email-link (passwordless) sign-in — low priority
 - Work through the ⬜ cases in `TEST_MOBILE.md`
