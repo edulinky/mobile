@@ -159,8 +159,8 @@ All resolve to the same `firebase_auth` `User` and the same `completeRegistratio
 
 **Deck ranking — people who already liked you come FIRST.**
 Mutual consent is correct, but leaving it to chance is not: without this, both people must *independently* find each other in a distance-ordered deck, so the person who already said yes might be card 30 — or never surface at all before the swipe quota runs out. `getCandidates` runs `collectionGroup("sent").where("target_id","==",me).where("liked","==",true)` and sorts those to the front.
-- **It leaks nothing.** They render as an ordinary card — no badge, no label. The viewer cannot tell "first because they liked me" from "first because they're nearby". *Naming* a liker would be a disclosure; *ordering* is not. The `likedMe` flag is stripped server-side before the batch is returned.
-- The doc dictates who is discoverable and what creates a match; it says nothing about deck order (featured-first is our call too). It notifies on a one-sided swipe exactly once — **Teacher → Job Card → Institution** — and never for people. So no "someone liked you" notification: that would leak the like, and "see who liked you" is not in the doc's premium tiers either. It's the natural Phase 7 upsell if you ever want it.
+- **Near the front, not first** *(changed Dec 14, 2026)*. They render as an ordinary card — no badge, no label — and `mixFront` shuffles the first 5 cards, because the anonymous "someone is interested in you" push would otherwise point straight at card #1. With very few people nearby the liker can still be guessed. The `likedMe` flag is stripped server-side before the batch is returned.
+- **A like sends an anonymous push** *(decided Dec 14, 2026; before that a one-sided like notified nobody)*: "Someone is interested in you — Open EduLinky to see new students/teachers." (`swipe/interestNudge.ts`). It never says who, in the text **or** in `data`. At most one per person per 24 h (`swipeQuotas/{uid}.interest_nudged_at`), and none if they already swiped on the liker, either side blocked the other, the teacher is unapproved, or the two are more than 50 km apart (the deck would not show them). *Naming* who liked you stays a possible Phase 7 upsell. The liker sees "Liked! We'll tell you if they like you back."
 - **The rules deliberately do NOT grant a collection-group rule on `sent`** — the same query from a client would reveal exactly who liked you. Admin SDK bypasses rules; clients are denied by default. Don't add one.
 
 **Cloud Functions (`functions/src/swipe/`):**
@@ -216,7 +216,7 @@ Push alone was not enough: a notification is ephemeral (dismissed, or never deli
 
 **Mobile:** `features/notifications/` — repository + `NotificationsScreen` (one screen, all three roles). **Alerts is now a nav tab for students and teachers** (it previously existed only for institutions), sitting at index 1 for every role so tab order is consistent. Unread count drives a red badge on the nav icon; opening the inbox marks all read. Swipe an item to dismiss it.
 
-> **Note — no "match request" notification, deliberately.** A match only exists once *both* sides right-swipe. Telling someone "X liked you" before they have liked back would leak who swiped them, which is a privacy decision (and typically a paid feature elsewhere).
+> **Note — a one-sided like never says who.** A match only exists once *both* sides right-swipe. The `interest` notification (Dec 14, 2026) says *someone* is interested, anonymously; naming them before they are liked back would be a privacy decision (and is typically a paid feature elsewhere).
 
 ### Phase 6 — Job Cards
 ✅ **DONE.** Institutions are now testable end-to-end.
@@ -463,7 +463,7 @@ function matchExists(matchId) {
 
 ## Current State (Dec 2026)
 
-**Live in TestFlight beta — build `1.0.0+3`, iOS only.** Phases 1–6, 8, 8.5 and 9 are done end-to-end on Firebase (`edulinky-86123`). Phase 7 is code-complete but waiting on dashboard setup. Last code change: Aug 2, 2026.
+**Live in TestFlight beta — build `1.0.0+4` (Dec 9, 2026), iOS only.** Phases 1–6, 8, 8.5 and 9 are done end-to-end on Firebase (`edulinky-86123`). Phase 7 is code-complete but waiting on dashboard setup. Last code change: Dec 14, 2026 (not in build 4).
 
 - ✅ **Auth:** Email/Password, Google, Apple (Phase 2 / 2.5)
 - ✅ **Profiles, discovery/swipe engine with quotas, matching + chat, in-app notifications, job cards, reviews** — all on live Firestore + Cloud Functions; no mock data left
@@ -472,8 +472,8 @@ function matchExists(matchId) {
 - ✅ **Landing + legal site** (`web/`) live on Netlify
 - ✅ **Release pipeline:** `mobile/scripts/build_ipa.sh` (clean build + codesign wrapper + platform check). Bump the build number before each upload.
 - ⚠️ **Payments:** code is done, but nobody can go premium until RevenueCat + App Store Connect are set up; the institution paywall isn't enforced (see Phase 7)
-- ❌ **Android:** not built or tested yet
-- ❌ **Monitoring:** no crash reporting or API observability yet — a beta crash is only known if a tester tells us
+- 🚧 **Android:** builds and passes the core flows on an emulator (Dec 14); not yet on a real phone or in Play Console (roadmap #6)
+- ✅ **Monitoring:** Sentry in the app and the functions, with alerts (roadmap #4)
 
 ---
 
@@ -508,7 +508,7 @@ Collect the TestFlight feedback into a list and triage each item (**bug / UX / f
 **Tests:** add a `TEST_MOBILE.md` section (pending can save drafts but not publish; server rejects `active` for pending; approve → publish works + badge; reject → reason shown, resubmit; teachers never see an unverified institution's cards).
 
 ### 4. Sentry — crash reporting + API monitoring — ✅ DONE (Dec 8, 2026)
-**Built (Dec 8, 2026), ships in `1.0.0+5`:** `core/monitoring/monitoring.dart` — `runWithMonitoring` (off without `SENTRY_DSN` in `dart_defines.json`), uid+role user context, email scrubbing, no screenshots/view hierarchy; **all 23 Cloud Function calls** go through `Fb.callable()` → `traceCallable` (span per call; expected codes are breadcrumbs, the rest are issues); `MonitoringProviderObserver` reports failing providers (the #15 class of bug); `SentryNavigatorObserver` on go_router. Dio turned out to be unused, so no `sentry_dio`. Functions: `shared/monitoring.ts` re-exports `onCall`/`onRequest`/`onDocument*` with a wrapper that reports unexpected errors and rethrows; `dataCollection` off (bodies/headers/query/cookies). DSNs: app in `dart_defines.json`, functions in `functions/.env`. Privacy policy lists Sentry.
+**Built (Dec 8, 2026), shipped in `1.0.0+4`:** `core/monitoring/monitoring.dart` — `runWithMonitoring` (off without `SENTRY_DSN` in `dart_defines.json`), uid+role user context, email scrubbing, no screenshots/view hierarchy; **all 23 Cloud Function calls** go through `Fb.callable()` → `traceCallable` (span per call; expected codes are breadcrumbs, the rest are issues); `MonitoringProviderObserver` reports failing providers (the #15 class of bug); `SentryNavigatorObserver` on go_router. Dio turned out to be unused, so no `sentry_dio`. Functions: `shared/monitoring.ts` re-exports `onCall`/`onRequest`/`onDocument*` with a wrapper that reports unexpected errors and rethrows; `dataCollection` off (bodies/headers/query/cookies). DSNs: app in `dart_defines.json`, functions in `functions/.env`. Privacy policy lists Sentry.
 **Verified (Dec 8):** functions deployed (all 43) and reporting; app traces arrive from a release build on device (env `dev`); Dart symbols + 144 iOS dSYMs uploaded. **`sentry_flutter` pinned to 9.30.x** — 10.x is Swift-Package-Manager-only on iOS and this project stays on CocoaPods (moving to 10.x is part of the SPM migration in the backlog). `build_ipa.sh` uploads Dart symbols (`sentry_dart_plugin`, release name `com.edulinky.app@version+build` to match the app) **and** the archive's dSYMs (`sentry-cli`) when `SENTRY_AUTH_TOKEN` is set.
 **Alerts (set up Dec 8, test email received):** "Send a notification for high priority issues" (email, **both projects**, all environments — so your own `dev` testing can email too; split per project if that gets noisy). Monitor **"Mobile — crash-free sessions < 99%"** (Releases · `crash_free_rate(session)`, 1 h, high < 99, resolve > 99.5, assigned to Charles) + alert on new / escalates / regresses → Member email.
 **Remaining follow-ups:**
@@ -550,12 +550,22 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 - **Institution billing in Settings** *(tester feedback #4)*. The dead Change Plan / Cancel buttons were removed in the feedback round; the card now shows the real `sub_status`. Once billing exists, add a **Manage subscription** action that opens the store's subscription page (IAP: RevenueCat `showManageSubscriptions`) or the Stripe customer portal (web). Changing or cancelling a plan always happens there, never through our own button.
 - Terms/Privacy pages must be finalised by a lawyer before App Review.
 
-### 6. Android
-- `flutter build appbundle`.
-- Register debug + release SHA-1/SHA-256 in Firebase (Google sign-in) and on the Places/Maps key.
-- Set up a Play Integrity provider for App Check, an FCM channel and a release signing config.
-- Add the RevenueCat Android app (Play Console products).
-- Run the `TEST_MOBILE.md` suite on a device.
+### 6. Android — 🚧 IN PROGRESS
+**Done (Dec 14, 2026):**
+- [x] Package `com.edulinky.app`, same as iOS (was `com.edulinky.mobile`; permanent once on Play). New Firebase Android app, with the debug and upload keys' SHA-1/SHA-256 registered. `google-services.json` and `firebase_options.dart` are gitignored.
+- [x] Release signing: upload key in `~/.edulinky-keys/` (`upload-keystore.p12` + `key.properties`), outside the repo; encrypted backup in iCloud Drive, password in Apple Passwords. `mobile/scripts/build_aab.sh` builds the bundle, checks it is signed with that key and uploads Sentry symbols.
+- [x] The release bundle's arm64 libraries meet Play's 16 KB page-size rule.
+- [x] Adaptive, themed and notification icons; "EduLinky notifications" channel (created in `MainActivity`).
+- [x] App Check: Play Integrity in release, debug provider otherwise (each emulator needs its debug token registered).
+- [x] Tested on an emulator (Android 15): Google + email sign-in, city picker, push with the app open / in the background / closed.
+
+**Remaining:**
+- [ ] Test a **release** build on a real Android phone.
+- [ ] Play Console: create the app, store listing, data-safety form; upload the first bundle to internal testing.
+- [ ] Copy Play's **app signing** SHA-1/SHA-256 into Firebase (Google sign-in) and App Check (Play Integrity). Without it, neither works in builds installed from Play.
+- [ ] **Closed test: at least 12 testers for 14 days in a row** before production. Applies to personal developer accounts created after Nov 13, 2023.
+- [ ] RevenueCat Android app and Play products (with #5).
+- [ ] Run the rest of the `TEST_MOBILE.md` suite on a device.
 
 ### Backlog (unordered)
 - Account linking for same-email-different-provider (`account-exists-with-different-credential`)
@@ -566,5 +576,7 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 - Speed up clean iOS builds: precompiled Firestore pod (`invertase/firestore-ios-sdk-frameworks`, version must match Firebase)
 - Migrate iOS from CocoaPods to Swift Package Manager deliberately (auto-migration disabled in `pubspec.yaml` after it half-converted the project); upgrade `firebase-functions` (deploy warns it's outdated)
 - Branded iOS launch screen — `flutter build ipa` warns the launch image is still Flutter's default placeholder (`ios/Runner/Assets.xcassets/LaunchImage.imageset`); fix before App Store release
+- Small photo thumbnails: photos are now kept on the phone, but the first view still downloads the full file (one measured 379 KB; about 21 KB at 320px)
+- Upgrade Gradle (9.1+), Android Gradle Plugin (9.0.1+) and Kotlin (2.3.20+): Flutter warns it will soon drop the current versions
 - Email-link (passwordless) sign-in — low priority
 - Work through the ⬜ cases in `TEST_MOBILE.md`

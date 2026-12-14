@@ -223,8 +223,8 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 4.5 | Never see yourself | Any deck | Your own profile is never a card | ⬜ |
 | 4.6 | Distance is real | Compare a card's "km away" to the two cities | Roughly correct (great-circle distance) | ⬜ |
 | 4.7 | Featured first | Set a teacher `featured: true` | They sort to the front of the deck | ⬜ |
-| 4.7a | **Likers come first** | Student right-swipes Teacher. Then open the **Teacher's** deck | That student is **card #1** — a pending like is one swipe from a match, so it leads the deck | ⬜ |
-| 4.7b | Ranking precedence | A liker who is far away vs. a featured profile nearby | The **liker** wins (liked-me → featured → nearest) | ⬜ |
+| 4.7a | **Likers come near the front** | Student right-swipes Teacher. Then open the **Teacher's** deck | That student is among the **first 5 cards**, in random order — not always first, which would give them away after the anonymous push | ✅ |
+| 4.7b | Ranking precedence | A liker who is far away vs. more than 5 featured profiles nearby | The **liker** is within the first 5 (liked-me → featured → nearest, then the first 5 are shuffled) | ⬜ |
 | 4.7c | **No leak** | Inspect the `getCandidates` response payload | **No `likedMe` field** — it is stripped server-side. The card shows no badge; the viewer cannot tell why it came first | ⬜ |
 | 4.7d | Client can't ask who liked them | From the client, run `collectionGroup('sent').where('target_id','==',myUid)` | **Denied** — no collection-group rule exists on `sent`, deliberately | ⬜ |
 | 4.8 | No city set | A user with no `geo_location` opens Discover | Clean error, "Set your city before discovering" — no crash | ⬜ |
@@ -235,7 +235,7 @@ doc (what to test). Add a new section here whenever a phase lands.
 
 | # | Test | Steps | Expected | Status |
 |---|------|-------|----------|--------|
-| 4.11 | Banner shows real remaining | Open Discover | Banner = actual remaining right-swipes, decrements on each **right** swipe | ⬜ |
+| 4.11 | Banner shows real remaining | Open Discover | Banner = actual remaining right-swipes, decrements on each **right** swipe | ✅ |
 | 4.12 | Left swipes are free | Swipe left several times | Banner does **not** move — only interest is metered | ⬜ |
 | 4.13 | Primary bucket | Right-swipe a teacher who teaches your `primary_subject` | `swipeQuotas/{uid}.primary_used` increments (not `discovery_used`) | ⬜ |
 | 4.14 | Discovery bucket | Right-swipe a teacher who does **not** teach your primary subject | `discovery_used` increments | ⬜ |
@@ -250,10 +250,18 @@ doc (what to test). Add a new section here whenever a phase lands.
 
 | # | Test | Steps | Expected | Status |
 |---|------|-------|----------|--------|
-| 4.21 | Mutual like → match | Student right-swipes Teacher (sim A); Teacher right-swipes that Student (sim B) | Match overlay appears on the **second** swipe; `matches/{a_b}` created with both `participants` | ⬜ |
+| 4.21 | Mutual like → match | Student right-swipes Teacher (sim A); Teacher right-swipes that Student (sim B) | "You're connected!" appears on the **second** swipe, **for a teacher as well as a student**; `matches/{a_b}` created with both `participants` | ✅ |
 | 4.22 | One-sided ≠ match | Only one side right-swipes | **No** match doc, no overlay | ⬜ |
 | 4.23 | Deterministic id | Inspect the match doc | `matchId == [uidA, uidB].sort().join("_")` — same from either direction, never two docs for one pair | ⬜ |
 | 4.24 | Overlay → chat | Tap "Send message" on the overlay | Opens chat carrying the **real** matchId | ⬜ |
+| 4.24a | Like is acknowledged | Like someone who has not liked you | "Liked! We'll tell you if they like you back." Not shown on a pass or a match | ✅ |
+| 4.24b | **Connect on a profile** | Deck → ⓘ → **Connect** | Same as a right swipe: like recorded, count drops, card gone. (It used to only close the page) | ✅ |
+| 4.24c | Pass on a profile | Deck → ⓘ → **Pass**; then another with the **back arrow** | Pass removes the card and is free; the back arrow leaves it | ⬜ |
+| 4.24d | **Anonymous interest push** | A likes B, who has never swiped on A | B gets "Someone is interested in you", no name; tapping it reloads the deck, with A in the first 5 | ✅ |
+| 4.24e | At most one a day | A second person likes B within 24 h | No second push | ⬜ |
+| 4.24f | Interest push is skipped | B already passed on A, or either blocked the other | No push | ⬜ |
+| 4.24g | **No leak** | Inspect B's `interest` item in `notifications/{B}/items` | `data` is empty — no uid or name of the liker | ⬜ |
+| 4.24h | No false "pending" | Cold-start as an **approved** teacher | A spinner, never a flash of "Verification pending" | ✅ |
 
 ### Security (Phase 4 invariants)
 
@@ -293,17 +301,22 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 5.10 | Empty thread | Open a brand-new match | "You matched! Say hello." — **no fake typing indicator, no canned auto-reply** | ⬜ |
 | 5.11 | Send failure | Turn off the network → send | Snackbar, and **the text is restored to the input** (not lost) | ⬜ |
 | 5.12 | Own vs other | Look at both sides | Own messages right-aligned/blue; received left/white — from `sender_id`, not position | ⬜ |
+| 5.12a | Opens at the newest | Open a thread longer than the screen | Starts at the newest message, no visible scrolling; a short thread starts at the top | ⬜ |
+| 5.12b | Photos are kept | View a profile photo, close the app fully, reopen | The photo shows without being downloaded again | ✅ |
 
 ### Push (FCM)
 
-> Simulators cannot receive real APNs pushes. Test on a **physical device**, or verify server-side that `onNewMessage` ran and `fcm_tokens` is populated.
+> iOS simulators cannot receive real APNs pushes (an Android emulator with Google Play **can** receive FCM). Test on a **physical device**, or verify server-side that `onNewMessage` ran and `fcm_tokens` is populated.
 
 | # | Test | Steps | Expected | Status |
 |---|------|-------|----------|--------|
 | 5.13 | Token saved | Sign in | `users/{uid}.fcm_tokens` contains a token | ⬜ |
-| 5.14 | Push on message | A messages B while B is backgrounded (real device) | B gets a notification titled with A's name, body = the message (truncated at 120 chars) | ⬜ |
+| 5.14 | Push on message | A messages B while B is backgrounded (real device) | B gets a notification titled with A's name, body = the message (truncated at 120 chars) | ✅ |
 | 5.15 | Token removed on sign-out | Sign out | That device's token is **removed** from `fcm_tokens` — the next user of the phone must not get the previous user's messages | ⬜ |
 | 5.16 | Dead tokens pruned | Uninstall the app, then message that user | The stale token is removed from `fcm_tokens` after the failed send | ⬜ |
+| 5.16a | **Tap opens the chat** (background) | Press Home, receive a message, tap the notification | That conversation, with the new message there from the start | ✅ |
+| 5.16b | **Tap opens the chat** (closed) | Swipe the app away, receive a message, tap | App starts into that conversation; Back goes to Discover | ✅ |
+| 5.16c | Permission asked once | Android 13+: first sign-in | One permission dialog; no `[push] registration failed` in the log | ✅ |
 
 ### Security (Phase 5 invariants)
 
@@ -333,7 +346,8 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 5.29 | **Verification approved** | Set a teacher's `verified_status` to `"approved"` in the console | Teacher gets "You're verified — you can now discover students" (push + inbox). **This previously had no surface at all** | ⬜ |
 | 5.30 | **Verification rejected** | Set it to `"rejected"` | Teacher gets "Verification unsuccessful — you can submit a new one" | ⬜ |
 | 5.31 | Dismiss | Swipe a notification left | It's deleted and does not come back | ⬜ |
-| 5.32 | Tap a match/message | Tap the item | Opens the Matches list | ⬜ |
+| 5.32 | Tap a match/message | Tap the item | Opens **that conversation**, with the name and photo in the header | ✅ |
+| 5.32a | Tap an interest item | Tap "Someone is interested in you" in Activity | Opens Discover with a freshly loaded deck | ⬜ |
 
 ### Security (Phase 5.5 invariants)
 
@@ -590,6 +604,21 @@ rating until an admin approves it (admin side: **TEST_ADMIN.md § Reviews**).
 | M.6 | **No PII** | Open any issue | No name, email or message text anywhere (exception text, breadcrumbs, user) | ⬜ |
 | M.7 | Functions error reported | Force an unexpected error in a function (emulator or a test deploy) | Issue in `edulinky-functions` tagged `function=<name>`; a normal `invalid-argument` is **not** reported | ⬜ |
 | M.8 | Sign-out clears user | Sign out, trigger an error | Event has no user | ⬜ |
+
+## Android (roadmap #6)
+
+**Prereq:** an emulator image **with Google Play**, and its App Check debug token registered in Firebase. Run everything else in this file on Android too.
+
+| # | Test | Steps | Expected | Status |
+|---|------|-------|----------|--------|
+| A.1 | Google sign-in | Login → Google | Signs in; no Apple button on Android | ✅ |
+| A.2 | City picker | Profile → City → type "Lagos" | Suggestions appear and save (App Check passes) | ✅ |
+| A.3 | Icons | App drawer; receive a push | EduLinky icon, white glyph in the status bar | ✅ |
+| A.4 | Session kept | Close from Recents, reopen | Still signed in | ✅ |
+| A.5 | Status bar readable | Welcome screen, "You're connected!", a light screen | White icons on dark screens, dark icons on light ones | ⬜ |
+| A.6 | Bundle is valid | `bash scripts/build_aab.sh` | "✓ Signed with the upload key" | ✅ |
+| A.7 | **Release build on a phone** | Install a release build on a real device | A.1–A.5, camera and push all work | ⬜ |
+| A.8 | **Installed from Play** | Install from the internal test track | Google sign-in and the city picker work (needs Play's signing SHA in Firebase + App Check) | ⬜ |
 
 ## Deferred / not yet testable (tracked here so we don't forget)
 

@@ -36,19 +36,7 @@ import '../features/jobs/screens/job_card_detail_screen.dart';
 import '../features/jobs/models/job_card.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 import '../core/monitoring/monitoring.dart';
-
-/// Home route for a given role, used by the redirect guard.
-String roleHome(String? role) {
-  switch (role) {
-    case 'teacher':
-      return '/teacher/discover';
-    case 'institution':
-      return '/institution/dashboard';
-    case 'student':
-    default:
-      return '/student/discover';
-  }
-}
+import 'role_home.dart';
 
 /// The registration steps carry their in-progress form data in `state.extra`.
 /// It is a `Map<String, String>` when pushed, but go_router hands it back as a
@@ -154,6 +142,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           otherName:      data['otherName'] ?? '',
           otherAvatarUrl: data['otherAvatarUrl'] ?? '',
           otherUid:       data['otherUid'] ?? '',
+          awaitLatest:    data['awaitLatest'] == 'true',
         );
       }),
       // Keyed by uid rather than a passed-in object, so the profile is loaded
@@ -177,6 +166,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           otherName:      data['otherName'] ?? '',
           otherAvatarUrl: data['otherAvatarUrl'] ?? '',
           otherUid:       data['otherUid'] ?? '',
+          awaitLatest:    data['awaitLatest'] == 'true',
         );
       }),
 
@@ -199,6 +189,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
           otherName:      data['otherName'] ?? '',
           otherAvatarUrl: data['otherAvatarUrl'] ?? '',
           otherUid:       data['otherUid'] ?? '',
+          awaitLatest:    data['awaitLatest'] == 'true',
         );
       }),
     ],

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../core/extensions/l10n_extension.dart';
 import '../../../core/firebase/firebase_refs.dart';
+import '../../../core/notifications/notification_target.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/bottom_nav.dart';
+import '../../discover/providers/swipe_controller.dart';
 import '../data/notifications_repository.dart';
 
 /// The activity feed — matches, messages, verification decisions.
@@ -28,31 +30,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     ref.read(notificationsRepositoryProvider).markAllRead();
   }
 
-  String get _matchesRoute => switch (widget.role) {
-        NavRole.teacher => '/teacher/matches',
-        _ => '/student/matches',
-      };
-
   void _open(AppNotification n) {
-    switch (n.type) {
-      // Both lead to the conversation; a match with no messages opens an empty
-      // thread, which is exactly where "say hello" belongs.
-      case NotificationType.match:
-      case NotificationType.message:
-        final matchId = n.data['matchId'];
-        if (matchId == null) return;
-        context.push(_matchesRoute);
-      // A new review is about YOUR profile, so that is where it opens — the
-      // public view, which is the only place reviews are shown.
-      case NotificationType.review:
-        final me = Fb.auth.currentUser?.uid;
-        if (me == null) return;
-        context.push('/profile/$me');
-      case NotificationType.verificationApproved:
-      case NotificationType.verificationRejected:
-      case NotificationType.jobApplication:
-      case NotificationType.unknown:
-        break;
+    final me = Fb.auth.currentUser?.uid;
+    if (me == null) return;
+    final target = notificationTarget(
+      type: n.type.name,
+      data: n.data,
+      role: widget.role.name,
+      uid: me,
+    );
+    if (target == null) return;
+    if (target.isHome) {
+      // The deck may have been loaded before the like behind this item.
+      reloadDeck(ref.invalidate, widget.role.name);
+      context.go(target.route);
+    } else {
+      context.push(target.route, extra: target.extra);
     }
   }
 
@@ -65,6 +58,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         NotificationType.verificationRejected => Icons.error_outline_rounded,
         NotificationType.jobApplication => Icons.work_outline_rounded,
         NotificationType.review => Icons.star_rounded,
+        NotificationType.interest => Icons.thumb_up_rounded,
         NotificationType.unknown => Icons.notifications_none_rounded,
       };
 

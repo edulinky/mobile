@@ -251,6 +251,9 @@
   "sendMessage": "Send Message",
   "@sendMessage": {},
 
+  "likeSent": "Liked! We'll tell you if they like you back.",
+  "@likeSent": {},
+
   "keepSwiping": "Keep Swiping",
   "@keepSwiping": {},
 

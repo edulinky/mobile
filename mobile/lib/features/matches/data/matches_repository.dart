@@ -37,16 +37,21 @@ class MatchesRepository {
             .toList());
   }
 
-  /// The thread, oldest → newest.
-  Stream<List<ChatMessage>> watchMessages(String matchId) {
+  /// The thread, oldest → newest. The saved copy arrives first, then the
+  /// server's; metadata changes are included so that the second is reported
+  /// even when nothing new came with it.
+  Stream<ChatThread> watchMessages(String matchId) {
     return Fb.db
         .collection('matches')
         .doc(matchId)
         .collection('messages')
         .orderBy('created_at')
         .limitToLast(200)
-        .snapshots()
-        .map((snap) => snap.docs.map(ChatMessage.fromDoc).toList());
+        .snapshots(includeMetadataChanges: true)
+        .map((snap) => ChatThread(
+              messages: snap.docs.map(ChatMessage.fromDoc).toList(),
+              fromCache: snap.metadata.isFromCache,
+            ));
   }
 
   Future<void> sendMessage({
@@ -100,7 +105,7 @@ final matchesProvider = StreamProvider<List<MatchThread>>((ref) {
 
 /// One thread's messages, live.
 final messagesProvider =
-    StreamProvider.family<List<ChatMessage>, String>((ref, matchId) {
+    StreamProvider.family<ChatThread, String>((ref, matchId) {
   if (ref.watch(currentUidProvider) == null) return const Stream.empty();
   return ref.watch(matchesRepositoryProvider).watchMessages(matchId);
 });

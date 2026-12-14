@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -71,10 +72,10 @@ class _JobDetailSheet extends StatelessWidget {
                 ),
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(14),
-                  child: Image.network(
-                    job.institutionLogoUrl,
+                  child: CachedNetworkImage(
+                    imageUrl: job.institutionLogoUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => const Icon(
+                    errorWidget: (_, _, _) => const Icon(
                         Icons.account_balance_rounded,
                         color: AppColors.skyDark),
                   ),

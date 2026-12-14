@@ -10,6 +10,8 @@ export type NotificationType =
   | "verification_rejected"
   | "job_application"
   | "review"
+  /** Someone liked you. Anonymous: never say who, in the text or in `data`. */
+  | "interest"
   | "report"
   /** Admin-only: a teacher is waiting for verification. */
   | "teacher_pending";

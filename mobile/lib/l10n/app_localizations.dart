@@ -568,6 +568,12 @@ abstract class AppLocalizations {
   /// **'Send Message'**
   String get sendMessage;
 
+  /// No description provided for @likeSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Liked! We\'ll tell you if they like you back.'**
+  String get likeSent;
+
   /// No description provided for @keepSwiping.
   ///
   /// In en, this message translates to:

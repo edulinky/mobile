@@ -44,6 +44,16 @@ class MatchThread {
   }
 }
 
+/// A thread's messages, and whether they are only the copy saved on this phone.
+class ChatThread {
+  const ChatThread({required this.messages, required this.fromCache});
+
+  final List<ChatMessage> messages;
+
+  /// True until the server has answered; newer messages may be on their way.
+  final bool fromCache;
+}
+
 /// One message in a thread.
 class ChatMessage {
   const ChatMessage({

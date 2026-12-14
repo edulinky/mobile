@@ -37,6 +37,7 @@ dependencies:
   # 10.x is Swift-Package-Manager-only on iOS; this project stays on CocoaPods
   # until a deliberate SPM migration (see PLAN.md backlog). 9.30.x has a podspec.
   sentry_flutter: ^9.30.2
+  cached_network_image: ^3.4.1
 
 dev_dependencies:
   flutter_test:

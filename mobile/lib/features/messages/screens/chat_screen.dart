@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -8,6 +9,7 @@ import '../../../core/extensions/l10n_extension.dart';
 import '../../matches/data/matches_repository.dart';
 import '../../safety/widgets/safety_menu.dart';
 import '../../matches/models/chat_models.dart';
+import '../../profile/data/profile_repository.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
@@ -16,12 +18,18 @@ class ChatScreen extends ConsumerStatefulWidget {
     required this.otherName,
     required this.otherAvatarUrl,
     required this.otherUid,
+    this.awaitLatest = false,
   });
 
   final String matchId;
   final String otherName;
   final String otherAvatarUrl;
   final String otherUid;
+
+  /// Opened from a notification: hold the thread back until the server has
+  /// answered, so the message they tapped is there from the start instead of
+  /// dropping in a moment later.
+  final bool awaitLatest;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -32,15 +40,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   final _scroll = ScrollController();
   bool _sending = false;
 
+  /// How long to wait for the latest messages before showing the saved ones.
+  static const _latestTimeout = Duration(milliseconds: 1500);
+  late bool _awaitingLatest = widget.awaitLatest;
+  Timer? _latestTimer;
+
   @override
   void initState() {
     super.initState();
     // Opening the thread clears my unread badge.
     ref.read(matchesRepositoryProvider).markRead(widget.matchId);
+    if (_awaitingLatest) {
+      _latestTimer = Timer(_latestTimeout, () {
+        if (mounted) setState(() => _awaitingLatest = false);
+      });
+    }
   }
 
   @override
   void dispose() {
+    _latestTimer?.cancel();
     _ctrl.dispose();
     _scroll.dispose();
     super.dispose();
@@ -75,7 +94,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scroll.hasClients) {
         _scroll.animateTo(
-          _scroll.position.maxScrollExtent,
+          0, // the list is reversed: 0 is the newest message
           duration: const Duration(milliseconds: 300),
           curve: Curves.easeOut,
         );
@@ -98,6 +117,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // Opened from a notification there is only a uid, so load the header.
+    final profile = widget.otherName.isEmpty && widget.otherUid.isNotEmpty
+        ? ref.watch(userProfileProvider(widget.otherUid)).valueOrNull
+        : null;
+    final otherName = profile?.displayName ?? widget.otherName;
+    final otherAvatarUrl = profile?.photoUrl ?? widget.otherAvatarUrl;
     return Scaffold(
       backgroundColor: AppColors.skyBg,
       appBar: AppBar(
@@ -122,12 +147,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   child: SizedBox(
                     width: 36,
                     height: 36,
-                    child: AvatarImage(url: widget.otherAvatarUrl, iconSize: 20),
+                    child: AvatarImage(url: otherAvatarUrl, iconSize: 20),
                   ),
                 ),
                 const SizedBox(width: 10),
                 Flexible(
-                  child: Text(widget.otherName,
+                  child: Text(otherName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -145,7 +170,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         actions: [
           SafetyMenu(
             targetUid: widget.otherUid,
-            targetName: widget.otherName,
+            targetName: otherName,
             // Blocking removes the thread, so there is nothing left to look at.
             onBlocked: () => Navigator.of(context).pop(),
           ),
@@ -168,23 +193,35 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                           textAlign: TextAlign.center),
                     ),
                   ),
-                  data: (messages) {
+                  data: (thread) {
+                    if (!thread.fromCache) _awaitingLatest = false;
+                    if (_awaitingLatest) {
+                      return const Center(child: CircularProgressIndicator());
+                    }
+                    final messages = thread.messages;
                     if (messages.isEmpty) return _buildEmptyThread(l10n);
-                    WidgetsBinding.instance
-                        .addPostFrameCallback((_) => _scrollToBottom());
                     final myUid = Fb.auth.currentUser?.uid ?? '';
-                    return ListView.builder(
-                      controller: _scroll,
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      itemCount: messages.length,
-                      itemBuilder: (_, i) {
-                        final msg = messages[i];
-                        final isMe = msg.isMine(myUid);
-                        final showTime = i == 0 ||
-                            messages[i - 1].senderId != msg.senderId;
-                        return _buildBubble(msg, isMe, showTime);
-                      },
+                    // Reversed, so a long thread opens at the newest message
+                    // instead of at the top and then scrolling down. Aligned
+                    // to the top, so a short one still starts up there.
+                    return Align(
+                      alignment: Alignment.topCenter,
+                      child: ListView.builder(
+                        controller: _scroll,
+                        reverse: true,
+                        shrinkWrap: true,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 12),
+                        itemCount: messages.length,
+                        itemBuilder: (_, index) {
+                          final i = messages.length - 1 - index;
+                          final msg = messages[i];
+                          final isMe = msg.isMine(myUid);
+                          final showTime = i == 0 ||
+                              messages[i - 1].senderId != msg.senderId;
+                          return _buildBubble(msg, isMe, showTime);
+                        },
+                      ),
                     );
                   },
                 ),

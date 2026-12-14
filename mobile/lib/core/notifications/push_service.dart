@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -10,9 +11,19 @@ import '../firebase/firebase_refs.dart';
 /// chat message. Tokens are stored as an array because one account can be signed
 /// in on several devices; the server prunes dead ones when a send fails.
 class PushService {
-  const PushService();
+  PushService();
+
+  /// The user this device is registered for. `main.dart` asks on every rebuild
+  /// while signed in, and once more from the auth listener; without this,
+  /// those calls overlap and Android 13+ rejects the second permission request
+  /// ("a request for permissions is already running"), and each one would add
+  /// another token-refresh listener.
+  String? _uid;
+  StreamSubscription<String>? _tokenRefresh;
 
   Future<void> registerForUser(String uid) async {
+    if (_uid == uid) return;
+    _uid = uid;
     try {
       final messaging = FirebaseMessaging.instance;
 
@@ -29,6 +40,9 @@ class PushService {
         final apns = await messaging.getAPNSToken();
         if (apns == null) {
           debugPrint('[push] no APNs token (simulator?) — skipping FCM token');
+          // On a real device it can arrive a moment after permission is
+          // granted; let a later call retry.
+          _uid = null;
           return;
         }
       }
@@ -38,9 +52,12 @@ class PushService {
 
       // The token can rotate at any time (reinstall, restore, FCM's own
       // schedule). If we only saved it once, pushes would silently stop.
-      messaging.onTokenRefresh.listen((t) => _save(uid, t));
+      await _tokenRefresh?.cancel();
+      _tokenRefresh = messaging.onTokenRefresh.listen((t) => _save(uid, t));
     } catch (e) {
-      // Push is a nice-to-have; never let it break sign-in.
+      // Push is a nice-to-have; never let it break sign-in. Forget the uid so
+      // the next sign-in or cold start tries again.
+      if (_uid == uid) _uid = null;
       debugPrint('[push] registration failed: $e');
     }
   }
@@ -54,6 +71,9 @@ class PushService {
   /// Drops this device's token on sign-out, so the next person to use the phone
   /// does not receive the previous user's messages.
   Future<void> unregister(String uid) async {
+    _uid = null;
+    await _tokenRefresh?.cancel();
+    _tokenRefresh = null;
     try {
       final token = await FirebaseMessaging.instance.getToken();
       if (token == null) return;
@@ -66,4 +86,4 @@ class PushService {
   }
 }
 
-const pushService = PushService();
+final pushService = PushService();

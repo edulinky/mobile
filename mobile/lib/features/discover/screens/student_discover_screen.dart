@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/teacher_card_model.dart';
 import '../providers/swipe_controller.dart';
-import '../../profile/data/profile_repository.dart';
 import '../widgets/deck_empty_state.dart';
+import '../widgets/like_sent_snack.dart';
+import '../widgets/match_overlay.dart';
 import '../widgets/swipe_card.dart';
 import '../widgets/quota_banner.dart';
-import '../../../core/widgets/avatar_image.dart';
 import '../../../core/widgets/bottom_nav.dart';
 import '../../notifications/widgets/activity_bell.dart';
 import '../../../core/theme/app_theme.dart';
@@ -32,8 +32,16 @@ class StudentDiscoverScreen extends ConsumerWidget {
       controller.clearError();
     });
 
-    void swipe(TeacherCardModel card, bool liked) =>
-        controller.swipe(card, liked: liked);
+    Future<void> swipe(TeacherCardModel card, bool liked) async {
+      final pending = await controller.swipe(card, liked: liked);
+      if (pending && context.mounted) showLikeSentSnack(context);
+    }
+
+    // Connect and Pass on the profile come back as the answer for its card.
+    Future<void> openProfile(TeacherCardModel card) async {
+      final liked = await context.push<bool>('/profile/${card.uid}');
+      if (liked != null) await swipe(card, liked);
+    }
 
     final cards = state.cards;
     return Scaffold(
@@ -45,15 +53,16 @@ class StudentDiscoverScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _topBar(context, l10n, state),
-                Expanded(child: _swipeArea(context, ref, l10n, state, swipe)),
-                _actionButtons(context, cards, swipe),
+                Expanded(child: _swipeArea(context, ref, l10n, state, swipe, openProfile)),
+                _actionButtons(context, cards, swipe, openProfile),
                 const BottomNav(currentIndex: 0),
               ],
             ),
           ),
           if (state.matchedWith != null)
-            _MatchOverlay(
-              teacher: state.matchedWith!,
+            MatchOverlay(
+              name: state.matchedWith!.name,
+              avatarUrl: state.matchedWith!.avatarUrl,
               onSendMessage: () {
                 final matched = state.matchedWith!;
                 final matchId = state.matchId;
@@ -108,6 +117,7 @@ class StudentDiscoverScreen extends ConsumerWidget {
     dynamic l10n,
     SwipeState<TeacherCardModel> state,
     void Function(TeacherCardModel, bool) swipe,
+    void Function(TeacherCardModel) openProfile,
   ) {
     if (state.loading) {
       return const Center(child: CircularProgressIndicator());
@@ -139,7 +149,7 @@ class StudentDiscoverScreen extends ConsumerWidget {
               onBlocked: () => ref
                   .read(teacherDeckProvider.notifier)
                   .removeCard(cards[i].uid),
-              onTap: () => context.push('/profile/${cards[i].uid}'),
+              onTap: () => openProfile(cards[i]),
             ),
         ],
       ),
@@ -150,6 +160,7 @@ class StudentDiscoverScreen extends ConsumerWidget {
     BuildContext context,
     List<TeacherCardModel> cards,
     void Function(TeacherCardModel, bool) swipe,
+    void Function(TeacherCardModel) openProfile,
   ) {
     final top = cards.isEmpty ? null : cards.first;
     return Padding(
@@ -169,7 +180,7 @@ class StudentDiscoverScreen extends ConsumerWidget {
             size: 40,
             onTap: top == null
                 ? null
-                : () => context.push('/profile/${top.uid}'),
+                : () => openProfile(top),
           ),
           _ActionButton(
             icon: Icons.thumb_up_rounded,
@@ -204,87 +215,6 @@ class _ActionButton extends StatelessWidget {
           boxShadow: [BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4))],
         ),
         child: Icon(icon, color: color, size: size * 0.5),
-      ),
-    );
-  }
-}
-
-class _MatchOverlay extends ConsumerWidget {
-  const _MatchOverlay({
-    required this.teacher,
-    required this.onSendMessage,
-    required this.onKeepSwiping,
-  });
-
-  final TeacherCardModel teacher;
-  final VoidCallback onSendMessage;
-  final VoidCallback onKeepSwiping;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    // My own photo — the prototype hard-coded a stock stranger here.
-    final myPhoto = ref.watch(myProfileProvider).valueOrNull?.photoUrl ?? '';
-    return Container(
-      color: Colors.black.withValues(alpha: 0.85),
-      child: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32),
-          child: Column(
-            children: [
-              const Spacer(flex: 2),
-              const Icon(Icons.handshake_rounded, size: 56, color: AppColors.sky),
-              const SizedBox(height: 20),
-              Text(l10n.itsAMatch,
-                  style: const TextStyle(color: Colors.white, fontSize: 36, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 10),
-              Text(l10n.matchSubtitle(teacher.name),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 16)),
-              const SizedBox(height: 40),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _avatar(myPhoto),
-                  const SizedBox(width: 16),
-                  const Icon(Icons.handshake_rounded, size: 32, color: AppColors.sky),
-                  const SizedBox(width: 16),
-                  _avatar(teacher.avatarUrl),
-                ],
-              ),
-              const Spacer(flex: 2),
-              ElevatedButton(
-                onPressed: onSendMessage,
-                child: Text(l10n.sendMessage),
-              ),
-              const SizedBox(height: 12),
-              TextButton(
-                style: TextButton.styleFrom(foregroundColor: Colors.white70),
-                onPressed: onKeepSwiping,
-                child: Text(l10n.keepSwiping),
-              ),
-              const SizedBox(height: 32),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _avatar(String url) {
-    return Container(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.sky, width: 3),
-        boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 12)],
-      ),
-      child: ClipOval(
-        child: SizedBox(
-          width: 96,
-          height: 96,
-          // Handles the empty-url case; a user may have no photo.
-          child: AvatarImage(url: url, iconSize: 40),
-        ),
       ),
     );
   }

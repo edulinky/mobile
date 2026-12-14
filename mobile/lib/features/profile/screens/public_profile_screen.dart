@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -207,10 +208,10 @@ class _Body extends ConsumerWidget {
           fit: StackFit.expand,
           children: [
             if (p.photoUrl.isNotEmpty)
-              Image.network(
-                p.photoUrl,
+              CachedNetworkImage(
+                imageUrl: p.photoUrl,
                 fit: BoxFit.cover,
-                errorBuilder: (ctx, err, stack) => _avatarFallback(),
+                errorWidget: (ctx, err, stack) => _avatarFallback(),
               )
             else
               _avatarFallback(),
@@ -517,6 +518,9 @@ class _MessageBar extends ConsumerWidget {
   }
 }
 
+/// The deck's verbs. Each closes the screen and hands the answer (liked or
+/// not) back to the deck, which records it exactly as a swipe would be. Leaving
+/// with the back arrow answers nothing.
 class _ConnectBar extends StatelessWidget {
   const _ConnectBar({required this.l10n});
 
@@ -550,7 +554,7 @@ class _ConnectBar extends StatelessWidget {
               ),
               icon: const Icon(Icons.close_rounded, size: 18),
               label: Text(l10n.passBtn),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Navigator.of(context).pop(false),
             ),
           ),
           const SizedBox(width: 12),
@@ -564,9 +568,8 @@ class _ConnectBar extends StatelessWidget {
                 elevation: 0,
               ),
               icon: const Icon(Icons.handshake_rounded, size: 18),
-              // Wired to recordSwipe in Phase 4 — for now it just closes.
               label: Text(l10n.connectBtn),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: () => Navigator.of(context).pop(true),
             ),
           ),
         ],

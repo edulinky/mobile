@@ -5,7 +5,9 @@ import {db} from "../shared/admin";
 import {onCall} from "../shared/monitoring";
 
 const BATCH_SIZE = 10;
-const DEFAULT_RADIUS_KM = 50;
+export const DEFAULT_RADIUS_KM = 50;
+/** How many cards at the front of the deck are mixed; see `mixFront`. */
+const MIXED_FRONT = 5;
 const MAX_RADIUS_KM = 500;
 
 /** Who each role swipes on. (Teacher → Job Cards is added in Phase 6.) */
@@ -29,6 +31,20 @@ interface Candidate {
   likedMe?: boolean;
   hourlyRate: number | null;
   currency: string;
+}
+
+/**
+ * Shuffles the front of the deck when it holds someone who liked the viewer, so
+ * they are near the top without always being the very first card.
+ */
+function mixFront(batch: Candidate[]): Candidate[] {
+  if (!batch.some((c) => c.likedMe)) return batch;
+  const front = batch.slice(0, MIXED_FRONT);
+  for (let i = front.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [front[i], front[j]] = [front[j], front[i]];
+  }
+  return [...front, ...batch.slice(MIXED_FRONT)];
 }
 
 /**
@@ -125,9 +141,9 @@ export const getCandidates = onCall(async (request) => {
   // independently in a distance-ordered deck, and the person who already said
   // yes might be card 30 — or never surface at all.
   //
-  // This leaks nothing. They render as an ordinary card with no badge; the
-  // viewer cannot tell "first because they liked me" from "first because they
-  // are nearby". Naming a liker would be a disclosure; ordering is not.
+  // They render as an ordinary card with no badge, and `mixFront` shuffles the
+  // front of the deck: the "someone is interested in you" push would otherwise
+  // point straight at the first card.
   //
   // BEST EFFORT: this is a ranking signal, not a filter. If it fails — the
   // collection-group index still building, a transient error — we fall back to
@@ -203,7 +219,7 @@ export const getCandidates = onCall(async (request) => {
     }
   }
 
-  // Ranking: people who already liked me, then featured (a paid perk), then
+  // Ranking: people who already liked me (then mixed in, below), then featured (a paid perk), then
   // nearest. Putting a pending like in front of you is the highest-value card
   // we can show — one swipe away from a match.
   candidates.sort((a, b) => {
@@ -214,8 +230,7 @@ export const getCandidates = onCall(async (request) => {
 
   // Strip the ranking signal before it leaves the server — the client must never
   // learn WHO liked them, only that this card came first.
-  const batch = candidates
-    .slice(0, BATCH_SIZE)
+  const batch = mixFront(candidates.slice(0, BATCH_SIZE))
     .map(({likedMe: _likedMe, ...c}) => c);
   logger.info("getCandidates", {
     uid,

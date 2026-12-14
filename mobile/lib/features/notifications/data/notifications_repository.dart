@@ -10,6 +10,7 @@ enum NotificationType {
   verificationRejected,
   jobApplication,
   review,
+  interest,
   unknown;
 
   static NotificationType fromString(String? s) => switch (s) {
@@ -19,6 +20,7 @@ enum NotificationType {
         'verification_rejected' => NotificationType.verificationRejected,
         'job_application' => NotificationType.jobApplication,
         'review' => NotificationType.review,
+        'interest' => NotificationType.interest,
         _ => NotificationType.unknown,
       };
 }

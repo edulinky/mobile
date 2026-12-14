@@ -128,6 +128,9 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
         includePassed: includePassed,
       );
       final quota = await _repo.getQuota();
+      // Replaced while loading (another account, or a fresh deck was asked
+      // for): there is nothing left to update.
+      if (!mounted) return;
       // A refresh that re-shows passes must forget that we swiped them, or the
       // local guard below would filter them straight back out.
       if (includePassed) _swiped.clear();
@@ -140,6 +143,7 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
       );
     } catch (e, st) {
       debugPrint('deck load failed: $e\n$st');
+      if (!mounted) return;
       state = state.copyWith(loading: false, error: friendlyDeckError(e));
     }
   }
@@ -162,6 +166,7 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
     _fetching = true;
     try {
       final more = await _fetch(radiusKm: radiusKm);
+      if (!mounted) return;
       final known = state.cards.map(_uidOf).toSet()..addAll(_swiped);
       final fresh = more.where((c) => !known.contains(_uidOf(c))).toList();
       if (fresh.isNotEmpty) {
@@ -178,7 +183,10 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
   /// Optimistic: the card leaves immediately and the server call runs after. If
   /// the server rejects it (quota exhausted) the card goes back — the user must
   /// not lose a profile they never actually spent a swipe on.
-  Future<void> swipe(T card, {required bool liked}) async {
+  ///
+  /// Returns true when this was a like that is now waiting for an answer, so
+  /// the screen can say so; a match has its own overlay.
+  Future<bool> swipe(T card, {required bool liked}) async {
     final previous = state.cards;
     final uid = _uidOf(card);
     _swiped.add(uid);
@@ -186,16 +194,20 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
       cards: previous.where((c) => _uidOf(c) != uid).toList(),
     );
 
+    final bool pending;
     try {
       final result = await _repo.recordSwipe(targetId: uid, liked: liked);
+      pending = liked && !result.matched;
+      if (!mounted) return pending;
       if (result.matched) {
         state = state.copyWith(matchedWith: card, matchId: result.matchId);
       }
     } catch (e) {
+      if (!mounted) return false;
       // The swipe did not happen — put the card back and let them retry.
       _swiped.remove(uid);
       state = state.copyWith(cards: previous, error: friendlyDeckError(e));
-      return;
+      return false;
     }
 
     // Top up only AFTER the server has recorded the swipe. Prefetching
@@ -206,13 +218,17 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
       unawaited(_prefetch());
     }
 
-    if (liked) {
-      // The quota moved; re-read it rather than guessing which bucket was hit.
-      try {
-        state = state.copyWith(quota: await _repo.getQuota());
-      } catch (_) {
-        /* banner just stays stale */
-      }
+    if (liked) unawaited(_refreshQuota());
+    return pending;
+  }
+
+  /// The quota moved; re-read it rather than guessing which bucket was hit.
+  Future<void> _refreshQuota() async {
+    try {
+      final quota = await _repo.getQuota();
+      if (mounted) state = state.copyWith(quota: quota);
+    } catch (_) {
+      /* banner just stays stale */
     }
   }
 
@@ -230,6 +246,11 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
   void dismissMatch() => state = state.copyWith(clearMatch: true);
   void clearError() => state = state.copyWith(clearError: true);
 }
+
+/// Throws away the deck of [role], so it loads again. For a notification that
+/// promises someone the deck on screen was loaded too early to include.
+void reloadDeck(void Function(ProviderOrFamily) invalidate, String? role) =>
+    invalidate(role == 'teacher' ? studentDeckProvider : teacherDeckProvider);
 
 /// Student's deck — teachers.
 final teacherDeckProvider = StateNotifierProvider<SwipeController<TeacherCardModel>,

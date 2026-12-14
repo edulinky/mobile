@@ -10,6 +10,7 @@ import {
 } from "../shared/quotas";
 import {createMatchInTx} from "../matches/createMatch";
 import {notify} from "../shared/notify";
+import {sendInterestNudge} from "./interestNudge";
 import {onCall} from "../shared/monitoring";
 
 interface QuotaState {
@@ -69,6 +70,10 @@ export const recordSwipe = onCall(async (request) => {
     .collection("sent")
     .doc(uid);
 
+  // Kept out of `result`, which goes back to the client: it would reveal that
+  // the other person passed.
+  let theyAlreadySwiped = false;
+
   const result = await db.runTransaction(async (tx) => {
     // All reads must precede all writes inside a transaction.
     const [meSnap, targetSnap, quotaSnap, sentSnap, theirSnap] = await Promise.all([
@@ -78,6 +83,7 @@ export const recordSwipe = onCall(async (request) => {
       tx.get(sentRef),
       tx.get(theirSwipeRef),
     ]);
+    theyAlreadySwiped = theirSnap.exists;
 
     if (!meSnap.exists) {
       throw new HttpsError("not-found", "Your profile was not found.");
@@ -194,6 +200,12 @@ export const recordSwipe = onCall(async (request) => {
         data: {matchId, otherUid: uid},
       }),
     ]);
+  }
+
+  // A like waiting for an answer. Not if they already passed on this person:
+  // their deck will not show them again, so the nudge would lead nowhere.
+  if (liked && !result.matched && !result.alreadySwiped && !theyAlreadySwiped) {
+    await sendInterestNudge(uid, targetId);
   }
 
   logger.info("recordSwipe", {uid, targetId, liked, matched: result.matched});

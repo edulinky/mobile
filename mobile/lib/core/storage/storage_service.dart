@@ -10,6 +10,13 @@ import 'image_compress.dart';
 class StorageService {
   const StorageService();
 
+  /// Photos can be cached for good: each upload gets a new download URL (the
+  /// token in it changes), so a changed photo is never served stale.
+  static final _photoMetadata = SettableMetadata(
+    contentType: 'image/jpeg',
+    cacheControl: 'private, max-age=31536000',
+  );
+
   /// Uploads the cropped profile photo and returns its public download URL.
   ///
   /// Compressed first — this is the one choke point every avatar upload in the
@@ -21,7 +28,7 @@ class StorageService {
   }) async {
     final compressed = await compressImageForUpload(bytes);
     final ref = Fb.storage.ref('avatars/$uid/profile.jpg');
-    await ref.putData(compressed, SettableMetadata(contentType: 'image/jpeg'));
+    await ref.putData(compressed, _photoMetadata);
     return ref.getDownloadURL();
   }
 
@@ -36,7 +43,7 @@ class StorageService {
     final path = 'gallery/$uid/${DateTime.now().millisecondsSinceEpoch}.jpg';
     await Fb.storage
         .ref(path)
-        .putData(compressed, SettableMetadata(contentType: 'image/jpeg'));
+        .putData(compressed, _photoMetadata);
     return path;
   }
 

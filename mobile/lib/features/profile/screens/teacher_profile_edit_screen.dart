@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -300,7 +301,7 @@ class _BioTabState extends ConsumerState<_BioTab> {
     final city = _cityLabel ?? p.geoLocation?.city ?? '';
     final ImageProvider? avatar = _newAvatar != null
         ? MemoryImage(_newAvatar!)
-        : (p.photoUrl.isNotEmpty ? NetworkImage(p.photoUrl) : null);
+        : (p.photoUrl.isNotEmpty ? CachedNetworkImageProvider(p.photoUrl) : null);
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

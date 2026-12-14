@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -9,6 +10,8 @@ import '../../jobs/widgets/job_detail_sheet.dart';
 import '../models/job_card_model.dart';
 import '../providers/swipe_controller.dart';
 import '../widgets/deck_empty_state.dart';
+import '../widgets/like_sent_snack.dart';
+import '../widgets/match_overlay.dart';
 import '../../profile/data/profile_repository.dart';
 import '../models/student_card_model.dart';
 import '../widgets/quota_banner.dart';
@@ -78,10 +81,13 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
     ));
   }
 
-  void _swipe(bool interested, TeacherDiscoverItem item) {
+  Future<void> _swipe(bool interested, TeacherDiscoverItem item) async {
     if (item is StudentItem) {
       // Quota-checked server-side; a mutual like creates the match.
-      ref.read(studentDeckProvider.notifier).swipe(item.student, liked: interested);
+      final pending = await ref
+          .read(studentDeckProvider.notifier)
+          .swipe(item.student, liked: interested);
+      if (pending && mounted) showLikeSentSnack(context);
       return;
     }
     if (item is! JobItem) return;
@@ -102,6 +108,12 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
     });
   }
 
+  /// Connect and Pass on the profile come back as the answer for its card.
+  Future<void> _openProfile(StudentItem item) async {
+    final liked = await context.push<bool>('/profile/${item.student.uid}');
+    if (liked != null && mounted) await _swipe(liked, item);
+  }
+
   void _showAppliedSnack(String title, String institution) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -120,10 +132,11 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
     // A teacher only reaches students once an admin has approved their
     // certificate — the server enforces this, so show the reason rather than a
     // raw failed-precondition.
-    final isApproved = ref.watch(myProfileProvider).maybeWhen(
-          data: (p) => p.isVerified,
-          orElse: () => false,
-        );
+    final profile = ref.watch(myProfileProvider);
+    final isApproved = profile.valueOrNull?.isVerified ?? false;
+    // Not known yet is not the same as not approved: wait, rather than tell an
+    // approved teacher they are pending.
+    final checkingApproval = profile.isLoading && !profile.hasValue;
 
     // Fetch jobs the first time we know the teacher is approved. Deferred to a
     // post-frame callback so we never call setState during build.
@@ -143,49 +156,70 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
 
     return Scaffold(
       backgroundColor: AppColors.skyBg,
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildTopBar(context, l10n, deck),
-            _buildTabBar(context, l10n),
-            Expanded(
-              child: TabBarView(
-                controller: _tabs,
-                physics: const NeverScrollableScrollPhysics(),
-                children: [
-                  if (!isApproved)
-                    _PendingVerificationNotice(l10n: l10n)
-                  else if (deck.loading)
-                    const Center(child: CircularProgressIndicator())
-                  else if (deck.cards.isEmpty)
-                    DeckEmptyState(
-                      radiusKm: deck.radiusKm,
-                      canSearchWider: deck.canSearchWider,
-                      onRefresh: () =>
-                          ref.read(studentDeckProvider.notifier).refresh(),
-                      onSearchWider: () =>
-                          ref.read(studentDeckProvider.notifier).searchWider(),
-                    )
-                  else
-                    _buildQueue(context, l10n,
-                        deck.cards.map<TeacherDiscoverItem>(StudentItem.new).toList()),
-                  if (!isApproved)
-                    _PendingVerificationNotice(l10n: l10n)
-                  else if (_jobsLoading)
-                    const Center(child: CircularProgressIndicator())
-                  else
-                    _buildQueue(context, l10n,
-                        (_jobQueue ?? const <JobCard>[])
-                            .map<TeacherDiscoverItem>(JobItem.new)
-                            .toList()),
-                ],
+      body: Stack(children: [
+        SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildTopBar(context, l10n, deck),
+              _buildTabBar(context, l10n),
+              Expanded(
+                child: TabBarView(
+                  controller: _tabs,
+                  physics: const NeverScrollableScrollPhysics(),
+                  children: [
+                    if (checkingApproval)
+                      const Center(child: CircularProgressIndicator())
+                    else if (!isApproved)
+                      _PendingVerificationNotice(l10n: l10n)
+                    else if (deck.loading)
+                      const Center(child: CircularProgressIndicator())
+                    else if (deck.cards.isEmpty)
+                      DeckEmptyState(
+                        radiusKm: deck.radiusKm,
+                        canSearchWider: deck.canSearchWider,
+                        onRefresh: () =>
+                            ref.read(studentDeckProvider.notifier).refresh(),
+                        onSearchWider: () =>
+                            ref.read(studentDeckProvider.notifier).searchWider(),
+                      )
+                    else
+                      _buildQueue(context, l10n,
+                          deck.cards.map<TeacherDiscoverItem>(StudentItem.new).toList()),
+                    if (checkingApproval)
+                      const Center(child: CircularProgressIndicator())
+                    else if (!isApproved)
+                      _PendingVerificationNotice(l10n: l10n)
+                    else if (_jobsLoading)
+                      const Center(child: CircularProgressIndicator())
+                    else
+                      _buildQueue(context, l10n,
+                          (_jobQueue ?? const <JobCard>[])
+                              .map<TeacherDiscoverItem>(JobItem.new)
+                              .toList()),
+                  ],
+                ),
               ),
-            ),
-            const BottomNav(currentIndex: 0, role: NavRole.teacher),
-          ],
+              const BottomNav(currentIndex: 0, role: NavRole.teacher),
+            ],
+          ),
         ),
-      ),
+        if (deck.matchedWith case final matched?)
+          MatchOverlay(
+            name: matched.name,
+            avatarUrl: matched.avatarUrl,
+            onSendMessage: () {
+              ref.read(studentDeckProvider.notifier).dismissMatch();
+              context.push('/teacher/chat', extra: {
+                'matchId': deck.matchId ?? '',
+                'otherName': matched.name,
+                'otherAvatarUrl': matched.avatarUrl,
+                'otherUid': matched.uid,
+              });
+            },
+            onKeepSwiping: ref.read(studentDeckProvider.notifier).dismissMatch,
+          ),
+      ]),
     );
   }
 
@@ -345,7 +379,7 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
             icon: Icons.info_outline_rounded, color: AppColors.skyDark, size: 40,
             onTap: switch (item) {
               null => null,
-              StudentItem s => () => context.push('/profile/${s.student.uid}'),
+              StudentItem s => () => _openProfile(s),
               // Jobs have no user profile — show the full posting instead. A
               // sheet, not a push: the data is already in memory (no network
               // call), and this is institution-owner-only info's read-only
@@ -622,8 +656,8 @@ class _JobCardContent extends StatelessWidget {
               decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(16)),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(16),
-                child: Image.network(job.institutionLogoUrl, fit: BoxFit.cover,
-                    errorBuilder: (ctx, e, s) => const Icon(Icons.account_balance_rounded, color: Colors.white70, size: 28)),
+                child: CachedNetworkImage(imageUrl: job.institutionLogoUrl, fit: BoxFit.cover,
+                    errorWidget: (ctx, e, s) => const Icon(Icons.account_balance_rounded, color: Colors.white70, size: 28)),
               ),
             ),
             const SizedBox(width: 14),

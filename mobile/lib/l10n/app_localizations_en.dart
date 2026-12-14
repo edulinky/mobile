@@ -264,6 +264,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendMessage => 'Send Message';
 
   @override
+  String get likeSent => 'Liked! We\'ll tell you if they like you back.';
+
+  @override
   String get keepSwiping => 'Keep Swiping';
 
   @override
