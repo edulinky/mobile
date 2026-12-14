@@ -10,6 +10,7 @@ web/
   index.html        landing page (hero, how it works, roles, pricing, safety, FAQ)
   privacy/index.html  Privacy Policy   → /privacy
   terms/index.html    Terms & Conditions → /terms
+  delete-account/index.html  Account deletion → /delete-account (required by Google Play)
   styles.css        shared styles (mirrors the app's "sky" theme, light + dark)
 ```
 
@@ -39,21 +40,17 @@ Any static host works identically (Netlify, Cloudflare Pages, Firebase Hosting,
 an S3 bucket). The clean `/privacy` and `/terms` URLs work out of the box because
 of the folder structure.
 
-## ⚠️ Before you publish — fill these in
+## Legal pages
 
-The legal pages are **solid drafts, not legal advice.** Have a qualified lawyer
-review them for your operating market (Vietnam first, plus GDPR/CCPA if you serve
-those users). Search both legal files for `[BRACKETS]` and replace:
+Filled in on 14 Dec 2026: operator Victor Adeyemo (operating as EduLinky), Toronto,
+Ontario law, **minimum age 18**. They are careful drafts, **not legal advice** —
+have a lawyer review them before the public launch. The street address is left
+out on purpose (it is a home address).
 
-- `[COMPANY LEGAL NAME]` — your registered entity
-- `[REGISTERED ADDRESS]`
-- `[MINIMUM AGE]` — **a real product + legal decision.** An education app that
-  matches students with teachers and opens private chat needs a deliberate age
-  policy (and possibly parental-consent handling). Do not ship the default blank.
-- `[GOVERNING JURISDICTION]` — for the Terms
+Change these pages whenever the app starts collecting or sharing something new.
 
 Also confirm the email addresses referenced across the site actually exist and are
-monitored: `support@`, `privacy@`, `hello@`, `sales@` `@edulinky.com`. They can all
+monitored: `support@`, `hello@`, `sales@` `@edulinky.com`. They can all
 forward to one inbox for now.
 
 ## Notes

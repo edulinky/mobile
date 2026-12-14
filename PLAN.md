@@ -561,9 +561,11 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 
 **Remaining:**
 - [ ] Test a **release** build on a real Android phone.
-- [ ] Play Console: create the app, store listing, data-safety form; upload the first bundle to internal testing.
-- [ ] Copy Play's **app signing** SHA-1/SHA-256 into Firebase (Google sign-in) and App Check (Play Integrity). Without it, neither works in builds installed from Play.
-- [ ] **Closed test: at least 12 testers for 14 days in a row** before production. Applies to personal developer accounts created after Nov 13, 2023.
+- [x] Play Console app created; `1.0.0+5` published to **internal testing** (Dec 14). Play's app signing SHA-1/SHA-256 added to Firebase; App Check (Play Integrity) keeps its own list and needs the SHA-256 too.
+- [ ] Confirm on a phone, installed from Play, that Google sign-in and the city picker work.
+- [ ] Store listing, screenshots and the App content / data-safety forms — answers in `store/google-play/PLAY_CONSOLE.md`.
+- [ ] **18+ confirmation at sign-up** (minimum age decided Dec 14: 18), with links to the Terms and Privacy Policy. The app asks for neither today.
+- [ ] **Closed test: at least 12 testers for 14 days in a row** before production. **Applies to us:** personal account, created Dec 2026.
 - [ ] RevenueCat Android app and Play products (with #5).
 - [ ] Run the rest of the `TEST_MOBILE.md` suite on a device.
 
