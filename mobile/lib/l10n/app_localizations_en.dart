@@ -248,11 +248,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String yearsExp(int years) {
-    return '$years yrs exp.';
-  }
-
-  @override
   String get itsAMatch => 'You\'re connected!';
 
   @override
@@ -927,6 +922,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errSelectCity => 'Please select your city.';
+
+  @override
+  String termsConsent(String terms, String privacy) {
+    return 'I\'m 18 or over and agree to the $terms and $privacy.';
+  }
+
+  @override
+  String get errTermsConsent =>
+      'Please confirm that you\'re 18 or over and agree to the terms.';
 
   @override
   String get errFinishSetup =>

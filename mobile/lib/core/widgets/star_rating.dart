@@ -25,11 +25,20 @@ class StarRating extends StatelessWidget {
 }
 
 class RatingRow extends StatelessWidget {
-  const RatingRow({super.key, required this.rating, required this.count, this.size = 13});
+  const RatingRow({
+    super.key,
+    required this.rating,
+    required this.count,
+    this.size = 13,
+    this.textColor = AppColors.text2,
+  });
 
   final double rating;
   final int count;
   final double size;
+
+  /// Light on a photo, dark on a page.
+  final Color textColor;
 
   @override
   Widget build(BuildContext context) {
@@ -39,8 +48,8 @@ class RatingRow extends StatelessWidget {
         StarRating(rating: rating, size: size),
         const SizedBox(width: 4),
         Text(
-          '$rating ($count)',
-          style: TextStyle(fontSize: size - 1, color: AppColors.text2, fontWeight: FontWeight.w500),
+          '${rating.toStringAsFixed(1)} ($count)',
+          style: TextStyle(fontSize: size - 1, color: textColor, fontWeight: FontWeight.w500),
         ),
       ],
     );

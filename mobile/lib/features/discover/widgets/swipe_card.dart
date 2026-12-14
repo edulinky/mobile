@@ -187,11 +187,14 @@ class _SwipeCardState extends State<SwipeCard> with SingleTickerProviderStateMix
                     const SizedBox(width: 3),
                     Text(l10n.kmAway(t.distanceKm),
                         style: const TextStyle(color: Colors.white70, fontSize: 13)),
-                    const SizedBox(width: 12),
-                    RatingRow(rating: t.rating, count: t.reviewCount),
-                    const SizedBox(width: 12),
-                    Text(l10n.yearsExp(t.experienceYears),
-                        style: const TextStyle(color: Colors.white70, fontSize: 13)),
+                    // Empty stars read as "rated zero", not "not rated yet".
+                    if (t.reviewCount > 0) ...[
+                      const SizedBox(width: 12),
+                      RatingRow(
+                          rating: t.rating,
+                          count: t.reviewCount,
+                          textColor: Colors.white),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 10),

@@ -46,7 +46,7 @@ Facts below match the app as of Dec 14, 2026.
 | Website | https://edulinky.com |
 | App icon | `icon-512.png` |
 | Feature graphic | `feature-graphic-1024x500.png` |
-| Phone screenshots | At least 2 (aim for 4–6). Not made yet; must not show real users |
+| Phone screenshots | `screenshots/`, in number order (1080 × 1920). Invented test teachers with Pexels stock photos (6981004, 5212667); free for commercial use, no endorsement may be implied |
 
 ## App content
 | Section | Answer |

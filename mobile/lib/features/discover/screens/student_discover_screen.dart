@@ -97,7 +97,7 @@ class StudentDiscoverScreen extends ConsumerWidget {
           const SizedBox(width: 8),
           Row(
             children: [
-              if (!state.quota.unlimited)
+              if (state.quota.isLoaded && !state.quota.unlimited)
                 QuotaBanner(
                   remaining: state.quota.remaining,
                   total: state.quota.primary.limit + state.quota.discovery.limit,

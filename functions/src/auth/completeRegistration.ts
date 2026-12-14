@@ -14,7 +14,11 @@ interface CompleteRegistrationData {
   lng?: unknown;
   placeId?: unknown;
   primarySubject?: unknown;
+  termsAccepted?: unknown;
 }
+
+/** "Last updated" date of the Terms and Privacy Policy being agreed to. */
+const TERMS_VERSION = "2026-12-14";
 
 /**
  * Called by the app immediately after createUserWithEmailAndPassword, at the end
@@ -111,6 +115,14 @@ export const completeRegistration = onCall(async (request) => {
       avg_rating: 0,
       total_reviews: 0,
       featured: false,
+      // Proof of the 18+ / Terms / Privacy confirmation. Not required yet:
+      // builds up to 1.0.0+5 do not ask, and must still be able to register.
+      ...(data.termsAccepted === true ?
+        {
+          terms_version: TERMS_VERSION,
+          terms_accepted_at: FieldValue.serverTimestamp(),
+        } :
+        {}),
       created_at: FieldValue.serverTimestamp(),
     },
     {merge: true}

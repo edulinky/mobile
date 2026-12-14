@@ -265,7 +265,9 @@ class _Body extends ConsumerWidget {
             // teaching them — so a student's stars would be permanently 0.0 (0),
             // which reads as "nobody rated them" rather than "this does not
             // apply". Same gate as the Reviews section below.
-            if (p.role == 'teacher') ...[
+            // Nor for a teacher nobody has reviewed: empty stars read as "rated
+            // zero", and the Reviews section already says there are none.
+            if (p.role == 'teacher' && p.totalReviews > 0) ...[
               RatingRow(
                   rating: p.avgRating.toDouble(),
                   count: p.totalReviews,

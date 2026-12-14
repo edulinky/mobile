@@ -42,6 +42,7 @@ class AuthRepository {
     required double lat,
     required double lng,
     required String placeId,
+    required bool termsAccepted,
     String primarySubject = '',
   }) async {
     final callable = Fb.callable('completeRegistration');
@@ -52,6 +53,7 @@ class AuthRepository {
       'lat': lat,
       'lng': lng,
       'placeId': placeId,
+      'termsAccepted': termsAccepted,
       'primarySubject': primarySubject,
     });
     await Fb.auth.currentUser?.getIdToken(true);

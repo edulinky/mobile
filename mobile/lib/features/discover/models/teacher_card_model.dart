@@ -12,7 +12,6 @@ class TeacherCardModel {
     required this.distanceKm,
     required this.rating,
     required this.reviewCount,
-    required this.experienceYears,
     required this.bio,
     this.verifiedStatus = VerifiedStatus.unverified,
     this.isFeatured = false,
@@ -30,7 +29,6 @@ class TeacherCardModel {
   final double distanceKm;
   final double rating;
   final int reviewCount;
-  final int experienceYears;
   final String bio;
   final VerifiedStatus verifiedStatus;
   final bool isFeatured;

@@ -235,11 +235,6 @@
     "placeholders": { "distance": { "type": "double" } }
   },
 
-  "yearsExp": "{years} yrs exp.",
-  "@yearsExp": {
-    "placeholders": { "years": { "type": "int" } }
-  },
-
   "itsAMatch": "You're connected!",
   "@itsAMatch": {},
 
@@ -890,6 +885,16 @@
 
   "errSelectCity": "Please select your city.",
   "@errSelectCity": {},
+
+  "termsConsent": "I'm 18 or over and agree to the {terms} and {privacy}.",
+  "@termsConsent": {
+    "placeholders": {
+      "terms": { "type": "String" },
+      "privacy": { "type": "String" }
+    }
+  },
+  "errTermsConsent": "Please confirm that you're 18 or over and agree to the terms.",
+  "@errTermsConsent": {},
 
   "errFinishSetup": "Could not finish setting up your account. Please try again.",
   "@errFinishSetup": {},

@@ -544,12 +544,6 @@ abstract class AppLocalizations {
   /// **'{distance} km away'**
   String kmAway(double distance);
 
-  /// No description provided for @yearsExp.
-  ///
-  /// In en, this message translates to:
-  /// **'{years} yrs exp.'**
-  String yearsExp(int years);
-
   /// No description provided for @itsAMatch.
   ///
   /// In en, this message translates to:
@@ -1821,6 +1815,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Please select your city.'**
   String get errSelectCity;
+
+  /// No description provided for @termsConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'m 18 or over and agree to the {terms} and {privacy}.'**
+  String termsConsent(String terms, String privacy);
+
+  /// No description provided for @errTermsConsent.
+  ///
+  /// In en, this message translates to:
+  /// **'Please confirm that you\'re 18 or over and agree to the terms.'**
+  String get errTermsConsent;
 
   /// No description provided for @errFinishSetup.
   ///

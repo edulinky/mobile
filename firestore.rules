@@ -37,6 +37,9 @@ service cloud.firestore {
     //     → setVideoLinks: embedded in a WebView for other users, so the host
     //       must be allow-listed (YouTube/Vimeo) — an arbitrary URL here is a
     //       phishing surface. Rules cannot validate list contents.
+    //   terms_version / terms_accepted_at
+    //     → the record that they confirmed being 18+ and agreed to the Terms.
+    //       Set once, by completeRegistration.
     //   avg_rating / total_reviews / rating_sum
     //     → owned by the onReviewWritten trigger. A self-writable rating is not
     //       a rating: every teacher would be a 5.0 with 200 reviews.
@@ -50,6 +53,10 @@ service cloud.firestore {
                     && request.resource.data.verified_status == resource.data.verified_status
                     && request.resource.data.is_banned == resource.data.is_banned
                     && request.resource.data.geo_location == resource.data.geo_location
+                    && request.resource.data.get('terms_version', '')
+                       == resource.data.get('terms_version', '')
+                    && request.resource.data.get('terms_accepted_at', null)
+                       == resource.data.get('terms_accepted_at', null)
                     && request.resource.data.get('cert_paths', [])
                        == resource.data.get('cert_paths', [])
                     && request.resource.data.get('gallery', [])

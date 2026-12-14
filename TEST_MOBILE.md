@@ -38,6 +38,10 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 2.3a | Institution step 3 asks for the **institution's** name *(tester feedback #1)* | Register as Institution → step 3 | Field reads **Institution name** (hint "e.g. Sunshine Academy"), is **empty** (not pre-filled with your step-1 name), photo prompt says **Add logo**. Submitting with it blank → "Please enter your institution's name." The name entered becomes `display_name` and shows on job cards. Student/Teacher step 3 still shows **Display name** pre-filled | ⬜ |
 | 2.3b | No primary subject for institutions *(tester feedback #2)* | Register as Institution → step 3 | Only name, photo and city are shown — **no Primary subject field**. Doc has `primary_subject: ""`. Student/Teacher step 3 still shows it | ⬜ |
 | 2.3c | Institution profile shows the institution's name *(tester feedback #3)* | After 2.3a, open Profile → Institution Profile | **Institution name** shows what was entered at step 3, not your personal name | ⬜ |
+| 2.3d | **18+ and terms** | Step 3, leave the box unticked → Create account. Then tap each link. Then tick it and create. Repeat with **Google** (and Apple on iOS) | Unticked: "Please confirm that you're 18 or over…", no account created. Links open the Terms and Privacy Policy without ticking the box. Doc gets `terms_version` + `terms_accepted_at` | ⬜ |
+| 2.3d′ | Rest of 2.3d | Tap **Terms**; sign up with **Google** and **Apple** | As in 2.3d (email sign-up, the unticked message and the Privacy link passed on Android, Dec 14) | ⬜ |
+| 2.3e | Older builds can still register | Register from build 4 or 5 | Works; no `terms_*` fields on the doc | ⬜ |
+| 2.3f | Consent record is locked | Client update of own `terms_accepted_at` | **Denied** | ✅ |
 | 2.4 | Doc field sanity | Inspect any `users/{uid}` after register | Contains: `uid, role, email, display_name, primary_subject, geo_location{lat,lng,geohash,city,place_id}, sub_status, verified_status, is_banned:false, avg_rating:0, total_reviews:0, featured:false, created_at` | ⬜ |
 
 ### City picker — Places API (New) via App-Check proxy (register step-3)
@@ -615,7 +619,7 @@ rating until an admin approves it (admin side: **TEST_ADMIN.md § Reviews**).
 | A.2 | City picker | Profile → City → type "Lagos" | Suggestions appear and save (App Check passes) | ✅ |
 | A.3 | Icons | App drawer; receive a push | EduLinky icon, white glyph in the status bar | ✅ |
 | A.4 | Session kept | Close from Recents, reopen | Still signed in | ✅ |
-| A.5 | Status bar readable | Welcome screen, "You're connected!", a light screen | White icons on dark screens, dark icons on light ones | ⬜ |
+| A.5 | Status bar readable | Welcome screen, "You're connected!", a light screen | White icons on dark screens, dark icons on light ones | ✅ |
 | A.6 | Bundle is valid | `bash scripts/build_aab.sh` | "✓ Signed with the upload key" | ✅ |
 | A.7 | **Release build on a phone** | Install a release build on a real device | A.1–A.5, camera and push all work | ⬜ |
 | A.8 | **Installed from Play** | Install from the internal test track | Google sign-in and the city picker work (needs Play's signing SHA in Firebase + App Check) | ⬜ |

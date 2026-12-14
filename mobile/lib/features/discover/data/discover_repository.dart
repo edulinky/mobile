@@ -39,6 +39,10 @@ class SwipeQuota {
   int get remaining => primary.remaining + discovery.remaining;
   bool get exhausted => !unlimited && remaining <= 0;
 
+  /// False until the server has answered. Show nothing before then: [empty]
+  /// would read as "0 swipes left".
+  bool get isLoaded => !identical(this, empty);
+
   static const empty = SwipeQuota(
     unlimited: false,
     primary: QuotaBucket(used: 0, limit: 0, remaining: 0),
@@ -136,9 +140,6 @@ class DiscoverRepository {
       distanceKm: ((m['distanceKm'] as num?) ?? 0).toDouble(),
       rating: ((m['avgRating'] as num?) ?? 0).toDouble(),
       reviewCount: ((m['totalReviews'] as num?) ?? 0).toInt(),
-      // Years of experience is not on the profile schema yet; the card shows 0
-      // rather than inventing a number.
-      experienceYears: 0,
       bio: (m['about'] ?? '') as String,
       verifiedStatus: switch (m['verifiedStatus']) {
         'approved' => VerifiedStatus.verified,

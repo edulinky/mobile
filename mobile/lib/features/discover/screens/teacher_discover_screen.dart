@@ -241,11 +241,12 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
           const SizedBox(width: 8),
           Row(
             children: [
-              QuotaBanner(
-                remaining: deck.quota.remaining,
-                total: deck.quota.primary.limit + deck.quota.discovery.limit,
-                isPremium: deck.quota.unlimited,
-              ),
+              if (deck.quota.isLoaded)
+                QuotaBanner(
+                  remaining: deck.quota.remaining,
+                  total: deck.quota.primary.limit + deck.quota.discovery.limit,
+                  isPremium: deck.quota.unlimited,
+                ),
               const SizedBox(width: 10),
               const ActivityBell(role: NavRole.teacher),
             ],

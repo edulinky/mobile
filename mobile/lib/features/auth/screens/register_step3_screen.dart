@@ -14,6 +14,7 @@ import '../providers/auth_controller.dart';
 import '../widgets/auth_scaffold.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/step_indicator.dart';
+import '../widgets/terms_consent.dart';
 
 class RegisterStep3Screen extends ConsumerStatefulWidget {
   const RegisterStep3Screen({super.key, required this.registrationData});
@@ -30,6 +31,10 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
   SelectedCity? _city;
   Uint8List? _avatarBytes;
   bool _loading = false;
+
+  /// 18+, Terms and Privacy Policy. Asked here because email, Google and Apple
+  /// sign-ups all pass through this step.
+  bool _consented = false;
 
   // For an institution, display_name is the institution's name — it is what
   // job cards, chats and notifications show — so we ask for that, not the
@@ -91,6 +96,10 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
       _snack(l10n.errSelectCity);
       return;
     }
+    if (!_consented) {
+      _snack(l10n.errTermsConsent);
+      return;
+    }
 
     setState(() => _loading = true);
     final repo = ref.read(authRepositoryProvider);
@@ -117,6 +126,7 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
         lat: _city!.lat,
         lng: _city!.lng,
         placeId: _city!.placeId,
+        termsAccepted: _consented,
         primarySubject: _isInstitution ? '' : _subjectCtrl.text.trim(),
       );
     } catch (e) {
@@ -258,7 +268,12 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
                 ),
               ),
             ],
-            const SizedBox(height: 28),
+            const SizedBox(height: 20),
+            TermsConsent(
+              value: _consented,
+              onChanged: (v) => setState(() => _consented = v),
+            ),
+            const SizedBox(height: 16),
             PrimaryButton(label: l10n.createAccountBtn, onPressed: _submit, loading: _loading),
             const SizedBox(height: 16),
           ],

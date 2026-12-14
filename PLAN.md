@@ -564,7 +564,8 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 - [x] Play Console app created; `1.0.0+5` published to **internal testing** (Dec 14). Play's app signing SHA-1/SHA-256 added to Firebase; App Check (Play Integrity) keeps its own list and needs the SHA-256 too.
 - [ ] Confirm on a phone, installed from Play, that Google sign-in and the city picker work.
 - [ ] Store listing, screenshots and the App content / data-safety forms — answers in `store/google-play/PLAY_CONSOLE.md`.
-- [ ] **18+ confirmation at sign-up** (minimum age decided Dec 14: 18), with links to the Terms and Privacy Policy. The app asks for neither today.
+- [x] **18+ confirmation at sign-up**, with links to the Terms and Privacy Policy; agreement saved as `terms_version` + `terms_accepted_at` (client-locked in the rules). Ships in build 6. Make it **required** in `completeRegistration` once builds 4 and 5 are no longer used.
+- [ ] Before production: delete or re-password the seeded `@edulinky.test` accounts. They are **approved teachers** and share a simple password that is in `scripts/seed.js`.
 - [ ] **Closed test: at least 12 testers for 14 days in a row** before production. **Applies to us:** personal account, created Dec 2026.
 - [ ] RevenueCat Android app and Play products (with #5).
 - [ ] Run the rest of the `TEST_MOBILE.md` suite on a device.
