@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same gradient as the iOS icon (top-left #37BDF8 → bottom-right #0EA5E9). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:startColor="#37BDF8"
+        android:endColor="#0EA5E9" />
+</shape>

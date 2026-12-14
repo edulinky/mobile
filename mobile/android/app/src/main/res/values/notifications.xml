@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Push notifications (FCM). The channel is created in MainActivity; FCM
+         posts every notification-only message to it (see AndroidManifest). -->
+    <string name="default_notification_channel_id" translatable="false">edulinky_default</string>
+    <string name="default_notification_channel_name">EduLinky notifications</string>
+    <string name="default_notification_channel_description">Messages, applications and account updates</string>
+    <color name="notification_color">#0EA5E9</color>
+</resources>
