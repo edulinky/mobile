@@ -574,11 +574,7 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 
 ### Going worldwide (decided by stakeholders, Dec 15, 2026 — was "Vietnam first")
 - **Speed:** Firestore is in Singapore (`asia-southeast1`) and its location **cannot be changed**. Since Dec 15 the functions behind Discover, likes, job cards and chat run next to it (`shared/regions.ts`); from Austria `getCandidates` went from 1.4–1.7 s to 0.45–0.8 s, plus a second or more when the server has to wake up. People far from Singapore will always wait a little longer. If that hurts once there are real users: keep `getCandidates` awake (`minInstances: 1`, a few dollars a month), then consider a database nearer to them (a migration).
-- Drop `us-central1` from `NEAR_DATABASE` once builds up to 1.0.0+6 are no longer used.
-- [ ] Landing page still says "launching first in Vietnam" (`web/index.html`).
-- [ ] Lawyer review has to cover the EU/UK (GDPR), not only Canada and Vietnam.
-- [ ] Everything is priced in USD and the app is in English only.
-- [ ] A new country starts with an empty deck (50 km radius). Decide where to recruit teachers first.
+- Open decisions and everything else left before launch: **`LAUNCH_TODO.md`**.
 
 ### Backlog (unordered)
 - Account linking for same-email-different-provider (`account-exists-with-different-credential`)

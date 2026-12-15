@@ -18,7 +18,7 @@ interface CompleteRegistrationData {
 }
 
 /** "Last updated" date of the Terms and Privacy Policy being agreed to. */
-const TERMS_VERSION = "2026-12-14";
+const TERMS_VERSION = "2026-12-15";
 
 /**
  * Called by the app immediately after createUserWithEmailAndPassword, at the end
