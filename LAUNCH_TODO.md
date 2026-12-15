@@ -7,8 +7,9 @@ How things are built is in `PLAN.md`; test cases are in `TEST_MOBILE.md`.
 _Last updated: 15 Dec 2026_
 
 ## 1. Now: start the Android closed test
-- [ ] **[You]** Build and upload `1.0.0+7` to Internal testing; check Discover's speed and a chat notification on the phone
-- [ ] **[You]** Upload the same version to TestFlight, and fix the App Privacy label if not done (crash and performance data)
+- [x] **[You]** Upload `1.0.0+7` to Internal testing and TestFlight (Dec 15)
+- [ ] **[You]** On the Android phone with build 7: check Discover's speed, and tap a chat notification with the app in the background
+- [ ] **[You]** App Store Connect: App Privacy label includes crash and performance data
 - [ ] **[You]** Play Console store listing (texts, icon, banner, screenshots: `store/google-play/`)
 - [ ] **[You]** Play Console "App content" forms (suggested answers: `store/google-play/PLAY_CONSOLE.md`)
 - [ ] **[You]** Collect 15–20 Gmail addresses of people with Android phones, 18 or over, a mix of students and teachers
@@ -39,7 +40,7 @@ _Last updated: 15 Dec 2026_
 - [ ] If launching **without** payments: **[Claude]** hide the Premium and paywall screens
 
 ### Product
-- [ ] **[You]** New website text instead of "We're launching first in Vietnam" (`web/index.html`)
+- [x] **[Claude]** Website says "launching worldwide" instead of "first in Vietnam" (Dec 15)
 - [ ] **[You]** Pick the first cities and recruit teachers there. People only see others within 50 km, so a new city starts empty
 - [ ] **[Claude]** Branded iPhone launch screen (still Flutter's placeholder)
 - [ ] **[Claude]** Put the admin panel online, so teachers can be approved from anywhere
