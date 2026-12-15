@@ -4,8 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../models/teacher_card_model.dart';
 import '../providers/swipe_controller.dart';
 import '../widgets/deck_empty_state.dart';
+import '../widgets/deck_visibility.dart';
 import '../widgets/like_sent_snack.dart';
 import '../widgets/match_overlay.dart';
+import '../widgets/only_passed_note.dart';
 import '../widgets/swipe_card.dart';
 import '../widgets/quota_banner.dart';
 import '../../../core/widgets/bottom_nav.dart';
@@ -53,7 +55,15 @@ class StudentDiscoverScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _topBar(context, l10n, state),
-                Expanded(child: _swipeArea(context, ref, l10n, state, swipe, openProfile)),
+                if (state.onlyPassed && cards.isNotEmpty)
+                  const OnlyPassedNote(),
+                Expanded(
+                  child: DeckVisibility(
+                    onShown: controller.reloadIfFinished,
+                    child: _swipeArea(
+                        context, ref, l10n, state, swipe, openProfile),
+                  ),
+                ),
                 _actionButtons(context, cards, swipe, openProfile),
                 const BottomNav(currentIndex: 0),
               ],

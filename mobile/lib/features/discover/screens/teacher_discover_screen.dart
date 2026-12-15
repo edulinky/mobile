@@ -10,8 +10,10 @@ import '../../jobs/widgets/job_detail_sheet.dart';
 import '../models/job_card_model.dart';
 import '../providers/swipe_controller.dart';
 import '../widgets/deck_empty_state.dart';
+import '../widgets/deck_visibility.dart';
 import '../widgets/like_sent_snack.dart';
 import '../widgets/match_overlay.dart';
+import '../widgets/only_passed_note.dart';
 import '../../profile/data/profile_repository.dart';
 import '../models/student_card_model.dart';
 import '../widgets/quota_banner.dart';
@@ -164,40 +166,53 @@ class _TeacherDiscoverScreenState extends ConsumerState<TeacherDiscoverScreen>
               _buildTopBar(context, l10n, deck),
               _buildTabBar(context, l10n),
               Expanded(
-                child: TabBarView(
-                  controller: _tabs,
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    if (checkingApproval)
-                      const Center(child: CircularProgressIndicator())
-                    else if (!isApproved)
-                      _PendingVerificationNotice(l10n: l10n)
-                    else if (deck.loading)
-                      const Center(child: CircularProgressIndicator())
-                    else if (deck.cards.isEmpty)
-                      DeckEmptyState(
-                        radiusKm: deck.radiusKm,
-                        canSearchWider: deck.canSearchWider,
-                        onRefresh: () =>
-                            ref.read(studentDeckProvider.notifier).refresh(),
-                        onSearchWider: () =>
-                            ref.read(studentDeckProvider.notifier).searchWider(),
-                      )
-                    else
-                      _buildQueue(context, l10n,
-                          deck.cards.map<TeacherDiscoverItem>(StudentItem.new).toList()),
-                    if (checkingApproval)
-                      const Center(child: CircularProgressIndicator())
-                    else if (!isApproved)
-                      _PendingVerificationNotice(l10n: l10n)
-                    else if (_jobsLoading)
-                      const Center(child: CircularProgressIndicator())
-                    else
-                      _buildQueue(context, l10n,
-                          (_jobQueue ?? const <JobCard>[])
-                              .map<TeacherDiscoverItem>(JobItem.new)
-                              .toList()),
-                  ],
+                child: DeckVisibility(
+                  onShown:
+                      ref.read(studentDeckProvider.notifier).reloadIfFinished,
+                  child: TabBarView(
+                    controller: _tabs,
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      if (checkingApproval)
+                        const Center(child: CircularProgressIndicator())
+                      else if (!isApproved)
+                        _PendingVerificationNotice(l10n: l10n)
+                      else if (deck.loading)
+                        const Center(child: CircularProgressIndicator())
+                      else if (deck.cards.isEmpty)
+                        DeckEmptyState(
+                          radiusKm: deck.radiusKm,
+                          canSearchWider: deck.canSearchWider,
+                          onRefresh: () =>
+                              ref.read(studentDeckProvider.notifier).refresh(),
+                          onSearchWider: () =>
+                              ref.read(studentDeckProvider.notifier).searchWider(),
+                        )
+                      else
+                        Column(children: [
+                          if (deck.onlyPassed) const OnlyPassedNote(),
+                          Expanded(
+                            child: _buildQueue(
+                                context,
+                                l10n,
+                                deck.cards
+                                    .map<TeacherDiscoverItem>(StudentItem.new)
+                                    .toList()),
+                          ),
+                        ]),
+                      if (checkingApproval)
+                        const Center(child: CircularProgressIndicator())
+                      else if (!isApproved)
+                        _PendingVerificationNotice(l10n: l10n)
+                      else if (_jobsLoading)
+                        const Center(child: CircularProgressIndicator())
+                      else
+                        _buildQueue(context, l10n,
+                            (_jobQueue ?? const <JobCard>[])
+                                .map<TeacherDiscoverItem>(JobItem.new)
+                                .toList()),
+                    ],
+                  ),
                 ),
               ),
               const BottomNav(currentIndex: 0, role: NavRole.teacher),

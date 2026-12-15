@@ -526,6 +526,12 @@ abstract class AppLocalizations {
   /// **'Unlimited swipes'**
   String get swipesUnlimited;
 
+  /// No description provided for @onlyPassedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No one new nearby. Here are people you passed.'**
+  String get onlyPassedNote;
+
   /// No description provided for @noMoreCards.
   ///
   /// In en, this message translates to:

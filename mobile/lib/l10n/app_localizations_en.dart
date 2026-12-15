@@ -237,6 +237,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get swipesUnlimited => 'Unlimited swipes';
 
   @override
+  String get onlyPassedNote => 'No one new nearby. Here are people you passed.';
+
+  @override
   String get noMoreCards => 'You\'ve seen everyone for now';
 
   @override

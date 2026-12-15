@@ -232,7 +232,10 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 4.7c | **No leak** | Inspect the `getCandidates` response payload | **No `likedMe` field** — it is stripped server-side. The card shows no badge; the viewer cannot tell why it came first | ⬜ |
 | 4.7d | Client can't ask who liked them | From the client, run `collectionGroup('sent').where('target_id','==',myUid)` | **Denied** — no collection-group rule exists on `sent`, deliberately | ⬜ |
 | 4.8 | No city set | A user with no `geo_location` opens Discover | Clean error, "Set your city before discovering" — no crash | ⬜ |
-| 4.9 | Already-swiped never resurface | Swipe someone → reopen Discover / restart the app | They do **not** come back | ⬜ |
+| 4.9 | Already-swiped do not resurface while others are new | Swipe someone → reopen Discover / restart the app, with new people left | They do **not** come back | ⬜ |
+| 4.9a | **No one new: opens on passed people** | Pass on everyone nearby, like one → close the app fully, reopen | Opens on a card, with "No one new nearby. Here are people you passed." The liked person is **not** there | ⬜ |
+| 4.9b | Not in a loop | From 4.9a, pass on everyone again; switch tabs and back | End screen with "Show people I passed". They return by themselves only when the app is opened again, or on coming back after 10+ minutes | ⬜ |
+| 4.9c | New people win | As 4.9a, with one new person nearby | Only the new person, no note | ⬜ |
 | 4.10 | Background top-up | Swipe until ≤3 cards remain | More cards are fetched with no spinner and no interruption | ⬜ |
 
 ### Quota (free student: 15 primary + 5 discovery per 24h)
@@ -620,6 +623,7 @@ rating until an admin approves it (admin side: **TEST_ADMIN.md § Reviews**).
 | A.2 | City picker | Profile → City → type "Lagos" | Suggestions appear and save (App Check passes) | ✅ |
 | A.3 | Icons | App drawer; receive a push | EduLinky icon, white glyph in the status bar | ✅ |
 | A.4 | Session kept | Close from Recents, reopen | Still signed in | ✅ |
+| A.4a | **No welcome flash** | Signed in: close the app fully, open it. Then the same signed out | Signed in: logo, then Discover, with no welcome screen and no sliding. Signed out: logo, then the welcome screen | ✅ |
 | A.5 | Status bar readable | Welcome screen, "You're connected!", a light screen | White icons on dark screens, dark icons on light ones | ✅ |
 | A.6 | Bundle is valid | `bash scripts/build_aab.sh` | "✓ Signed with the upload key" | ✅ |
 | A.7 | **Release build on a phone** | Install a release build on a real device | A.1–A.5, camera and push all work | ⬜ |

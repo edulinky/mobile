@@ -152,10 +152,17 @@ export const getCandidates = onCall(NEAR_DATABASE, async (request) => {
   // showing them again would let you like the same person twice.
   const includePassed = request.data?.includePassed === true;
 
+  // "No one new? Then the people I passed." Sent when the app opens, so that
+  // someone who has been through everyone nearby starts on a card and not on
+  // an end screen. Answered here, in one request, because the fallback is the
+  // usual case wherever there are still few people.
+  const orPassed = request.data?.orPassed === true;
+
   const seen = new Set<string>();
+  const passed = new Set<string>();
   for (const doc of sentSnap.docs) {
-    const wasLiked = doc.get("liked") === true;
-    if (wasLiked || !includePassed) seen.add(doc.id);
+    if (doc.get("liked") === true) seen.add(doc.id);
+    else passed.add(doc.id);
   }
   seen.add(uid);
 
@@ -184,7 +191,8 @@ export const getCandidates = onCall(NEAR_DATABASE, async (request) => {
     )
   );
 
-  const candidates: Candidate[] = [];
+  const fresh: Candidate[] = [];
+  const passedBefore: Candidate[] = [];
   for (const snap of snapshots) {
     for (const doc of snap.docs) {
       if (seen.has(doc.id)) continue;
@@ -202,7 +210,8 @@ export const getCandidates = onCall(NEAR_DATABASE, async (request) => {
       const distanceKm = distanceBetween([lat, lng], center);
       if (distanceKm * 1000 > radiusM) continue;
 
-      candidates.push({
+      const bucket = passed.has(doc.id) ? passedBefore : fresh;
+      bucket.push({
         uid: doc.id,
         displayName: (d.display_name as string) ?? "",
         photoUrl: (d.photo_url as string) ?? "",
@@ -219,6 +228,11 @@ export const getCandidates = onCall(NEAR_DATABASE, async (request) => {
       });
     }
   }
+
+  const onlyPassed = orPassed && fresh.length === 0 && passedBefore.length > 0;
+  const candidates = includePassed || onlyPassed ?
+    [...fresh, ...passedBefore] :
+    fresh;
 
   // Ranking: people who already liked me (then mixed in, below), then featured (a paid perk), then
   // nearest. Putting a pending like in front of you is the highest-value card
@@ -239,8 +253,9 @@ export const getCandidates = onCall(NEAR_DATABASE, async (request) => {
     radiusKm,
     found: candidates.length,
     returned: batch.length,
+    onlyPassed,
     likedMeInBatch: candidates.slice(0, BATCH_SIZE).filter((c) => c.likedMe)
       .length,
   });
-  return {candidates: batch};
+  return {candidates: batch, onlyPassed};
 });

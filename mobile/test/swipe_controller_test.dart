@@ -24,7 +24,12 @@ SwipeController<String> _controller(Future<List<String>> cards,
         {bool matched = false}) =>
     SwipeController<String>(
       repo: _FakeRepo(matched: matched),
-      fetch: ({double? radiusKm, bool includePassed = false}) => cards,
+      fetch: ({
+        double? radiusKm,
+        bool includePassed = false,
+        bool orPassed = false,
+      }) async =>
+          Candidates(await cards),
       uidOf: (c) => c,
     );
 
@@ -42,13 +47,50 @@ void main() {
     final quota = Completer<SwipeQuota>();
     final controller = SwipeController<String>(
       repo: _FakeRepo(quota: quota.future),
-      fetch: ({double? radiusKm, bool includePassed = false}) async => ['a'],
+      fetch: ({
+        double? radiusKm,
+        bool includePassed = false,
+        bool orPassed = false,
+      }) async =>
+          const Candidates(['a']),
       uidOf: (c) => c,
     );
     await pumpEventQueue();
     expect(controller.state.loading, isFalse);
     expect(controller.state.cards, ['a']);
     expect(controller.state.quota.isLoaded, isFalse);
+  });
+
+  test('opens on passed people when there is no one new, but not mid-session',
+      () async {
+    final asked = <bool>[];
+    final controller = SwipeController<String>(
+      repo: _FakeRepo(),
+      fetch: ({
+        double? radiusKm,
+        bool includePassed = false,
+        bool orPassed = false,
+      }) async {
+        asked.add(orPassed);
+        return orPassed
+            ? const Candidates(['a'], onlyPassed: true)
+            : const Candidates([]);
+      },
+      uidOf: (c) => c,
+    );
+    await pumpEventQueue();
+    expect(controller.state.cards, ['a']);
+    expect(controller.state.onlyPassed, isTrue);
+
+    // Passing the last one ends the deck; the top-up must not bring them back.
+    await controller.swipe('a', liked: false);
+    await pumpEventQueue();
+    expect(controller.state.cards, isEmpty);
+    expect(asked, [true, false]);
+
+    // Nor does coming straight back to the tab.
+    await controller.reloadIfFinished();
+    expect(controller.state.cards, isEmpty);
   });
 
   test('only a like without a match is left waiting for an answer', () async {

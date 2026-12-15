@@ -224,6 +224,9 @@
   "swipesUnlimited": "Unlimited swipes",
   "@swipesUnlimited": {},
 
+  "onlyPassedNote": "No one new nearby. Here are people you passed.",
+  "@onlyPassedNote": {},
+
   "noMoreCards": "You've seen everyone for now",
   "@noMoreCards": {},
 

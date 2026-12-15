@@ -41,7 +41,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   bool _sending = false;
 
   /// How long to wait for the latest messages before showing the saved ones.
-  static const _latestTimeout = Duration(milliseconds: 1500);
+  /// Reconnecting after the background, or starting up, can take a few seconds.
+  static const _latestTimeout = Duration(seconds: 4);
   late bool _awaitingLatest = widget.awaitLatest;
   Timer? _latestTimer;
 

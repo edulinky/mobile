@@ -58,6 +58,16 @@ class SwipeResult {
   final String? matchId;
 }
 
+/// A batch of cards for a deck.
+class Candidates<T> {
+  const Candidates(this.cards, {this.onlyPassed = false});
+
+  final List<T> cards;
+
+  /// There was no one new, so these are people passed on before.
+  final bool onlyPassed;
+}
+
 /// Talks to the discovery Cloud Functions. All the rules — who is visible, how
 /// far, quota, what counts as a match — live server-side; this just calls them.
 class DiscoverRepository {
@@ -65,35 +75,43 @@ class DiscoverRepository {
 
   /// The raw candidate batch. Who you get back is decided server-side from your
   /// own role — a Student receives Teachers, a Teacher receives Students.
-  Future<List<Map>> _candidates({
-    double? radiusKm,
-    bool includePassed = false,
+  Future<Candidates<T>> _candidates<T>(
+    T Function(Map) cardFrom, {
+    required double? radiusKm,
+    required bool includePassed,
+    required bool orPassed,
   }) async {
     final res = await Fb.callable('getCandidates').call({
       'radiusKm': ?radiusKm,
       // Re-shows people you PASSED. Never people you liked — that like is
       // already pending, and showing them again would let you like them twice.
       'includePassed': includePassed,
+      // Those same people, but only when there is no one new.
+      'orPassed': orPassed,
     });
-    final list = (res.data as Map)['candidates'] as List? ?? const [];
-    return list.cast<Map>();
+    final data = res.data as Map;
+    final list = data['candidates'] as List? ?? const [];
+    return Candidates(
+      list.cast<Map>().map(cardFrom).toList(),
+      onlyPassed: data['onlyPassed'] == true,
+    );
   }
 
-  Future<List<TeacherCardModel>> getTeacherCandidates({
+  Future<Candidates<TeacherCardModel>> getTeacherCandidates({
     double? radiusKm,
     bool includePassed = false,
-  }) async {
-    final raw = await _candidates(radiusKm: radiusKm, includePassed: includePassed);
-    return raw.map(_teacherCardFrom).toList();
-  }
+    bool orPassed = false,
+  }) =>
+      _candidates(_teacherCardFrom,
+          radiusKm: radiusKm, includePassed: includePassed, orPassed: orPassed);
 
-  Future<List<StudentCardModel>> getStudentCandidates({
+  Future<Candidates<StudentCardModel>> getStudentCandidates({
     double? radiusKm,
     bool includePassed = false,
-  }) async {
-    final raw = await _candidates(radiusKm: radiusKm, includePassed: includePassed);
-    return raw.map(_studentCardFrom).toList();
-  }
+    bool orPassed = false,
+  }) =>
+      _candidates(_studentCardFrom,
+          radiusKm: radiusKm, includePassed: includePassed, orPassed: orPassed);
 
   StudentCardModel _studentCardFrom(Map m) {
     return StudentCardModel(

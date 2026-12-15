@@ -8,9 +8,10 @@ import '../models/teacher_card_model.dart';
 import '../../auth/providers/auth_controller.dart';
 
 /// Fetches a batch of candidates.
-typedef Fetch<T> = Future<List<T>> Function({
+typedef Fetch<T> = Future<Candidates<T>> Function({
   double? radiusKm,
   bool includePassed,
+  bool orPassed,
 });
 
 /// Stored in [SwipeState.error] when the failure is not a server error with a
@@ -35,6 +36,7 @@ String friendlyDeckError(Object e) {
 class SwipeState<T> {
   const SwipeState({
     this.cards = const [],
+    this.onlyPassed = false,
     this.quota = SwipeQuota.empty,
     this.loading = true,
     this.error,
@@ -45,6 +47,10 @@ class SwipeState<T> {
   });
 
   final List<T> cards;
+
+  /// The deck holds people passed on before, because there was no one new. The
+  /// screen says so, or it would look as if passing had not worked.
+  final bool onlyPassed;
   final SwipeQuota quota;
   final bool loading;
   final String? error;
@@ -59,6 +65,7 @@ class SwipeState<T> {
 
   SwipeState<T> copyWith({
     List<T>? cards,
+    bool? onlyPassed,
     SwipeQuota? quota,
     bool? loading,
     String? error,
@@ -71,6 +78,7 @@ class SwipeState<T> {
   }) {
     return SwipeState<T>(
       cards: cards ?? this.cards,
+      onlyPassed: onlyPassed ?? this.onlyPassed,
       quota: quota ?? this.quota,
       loading: loading ?? this.loading,
       error: clearError ? null : (error ?? this.error),
@@ -120,23 +128,30 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
   /// back after you swiped it is the worst bug in a swipe deck.
   final Set<String> _swiped = {};
 
+  /// When the deck was last loaded; see [reloadIfFinished].
+  DateTime? _loadedAt;
+  static const _finishedReloadAfter = Duration(minutes: 10);
+
   Future<void> load({bool includePassed = false}) async {
     state = state.copyWith(loading: true, clearError: true);
     try {
       // Alongside, not after: the cards are what people are waiting for.
       unawaited(_refreshQuota());
-      final cards = await _fetch(
+      final batch = await _fetch(
         radiusKm: radiusKm,
         includePassed: includePassed,
+        orPassed: true,
       );
+      _loadedAt = DateTime.now();
       // Replaced while loading (another account, or a fresh deck was asked
       // for): there is nothing left to update.
       if (!mounted) return;
       // A refresh that re-shows passes must forget that we swiped them, or the
       // local guard below would filter them straight back out.
-      if (includePassed) _swiped.clear();
+      if (includePassed || batch.onlyPassed) _swiped.clear();
       state = state.copyWith(
-        cards: cards,
+        cards: batch.cards,
+        onlyPassed: batch.onlyPassed,
         loading: false,
         radiusKm: radiusKm,
         canSearchWider: canSearchWider,
@@ -153,6 +168,16 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
   /// is a match.
   Future<void> refresh() => load(includePassed: true);
 
+  /// Called when Discover comes back on screen. A deck that was finished a
+  /// while ago is loaded again, as it is on opening the app. Not at once, or
+  /// switching tabs would bring back people passed a moment earlier.
+  Future<void> reloadIfFinished() async {
+    final loadedAt = _loadedAt;
+    if (state.loading || state.cards.isNotEmpty || loadedAt == null) return;
+    if (DateTime.now().difference(loadedAt) < _finishedReloadAfter) return;
+    await load();
+  }
+
   /// Widen the search radius one step and reload.
   Future<void> searchWider() async {
     if (!canSearchWider) return;
@@ -168,9 +193,10 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
       final more = await _fetch(radiusKm: radiusKm);
       if (!mounted) return;
       final known = state.cards.map(_uidOf).toSet()..addAll(_swiped);
-      final fresh = more.where((c) => !known.contains(_uidOf(c))).toList();
+      final fresh = more.cards.where((c) => !known.contains(_uidOf(c))).toList();
       if (fresh.isNotEmpty) {
-        state = state.copyWith(cards: [...state.cards, ...fresh]);
+        state = state.copyWith(
+            cards: [...state.cards, ...fresh], onlyPassed: false);
       }
     } catch (_) {
       // A failed top-up is not worth interrupting the user for; the next swipe

@@ -8,7 +8,9 @@ _Last updated: 15 Dec 2026_
 
 ## 1. Now: start the Android closed test
 - [x] **[You]** Upload `1.0.0+7` to Internal testing and TestFlight (Dec 15)
-- [ ] **[You]** On the Android phone with build 7: check Discover's speed, and tap a chat notification with the app in the background
+- [ ] **[Claude]** Deploy `getCandidates` (needs an OK): opening on passed people only works after it
+- [ ] **[You]** Build and upload `1.0.0+8` for both platforms: no welcome flash at startup, Discover opens on passed people, chats wait for the new message
+- [ ] **[You]** On the Android phone with build 7 or 8: check Discover's speed, and tap a chat notification with the app in the background
 - [ ] **[You]** App Store Connect: App Privacy label includes crash and performance data
 - [ ] **[You]** Play Console store listing (texts, icon, banner, screenshots: `store/google-play/`)
 - [ ] **[You]** Play Console "App content" forms (suggested answers: `store/google-play/PLAY_CONSOLE.md`)

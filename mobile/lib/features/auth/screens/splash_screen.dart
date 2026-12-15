@@ -5,7 +5,11 @@ import '../../../core/extensions/l10n_extension.dart';
 import '../../../core/theme/status_bar.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key});
+  const SplashScreen({super.key, this.showActions = true});
+
+  /// False while the saved session is being restored: the buttons are for
+  /// someone who is signed out, which is not known yet.
+  final bool showActions;
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
@@ -105,37 +109,45 @@ class _SplashScreenState extends State<SplashScreen>
                     ),
                   ),
                   const Spacer(flex: 3),
-                  FadeTransition(
-                    opacity: _fade,
-                    child: Column(
-                      children: [
-                        ElevatedButton(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF38BDF8),
-                            foregroundColor: Colors.white,
-                            minimumSize: const Size.fromHeight(52),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                            elevation: 0,
+                  // Keeps its space when hidden, so the logo does not jump, but
+                  // not its interactivity: an unseen button must not be tapped.
+                  Visibility(
+                    visible: widget.showActions,
+                    maintainSize: true,
+                    maintainAnimation: true,
+                    maintainState: true,
+                    child: FadeTransition(
+                      opacity: _fade,
+                      child: Column(
+                        children: [
+                          ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF38BDF8),
+                              foregroundColor: Colors.white,
+                              minimumSize: const Size.fromHeight(52),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                              elevation: 0,
+                            ),
+                            onPressed: () => context.push('/register/1'),
+                            child: Text(l10n.getStarted),
                           ),
-                          onPressed: () => context.push('/register/1'),
-                          child: Text(l10n.getStarted),
-                        ),
-                        const SizedBox(height: 12),
-                        OutlinedButton(
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF38BDF8),
-                            side: const BorderSide(color: Color(0xFF38BDF8), width: 1.5),
-                            backgroundColor: const Color(0xFF38BDF8).withValues(alpha: 0.1),
-                            minimumSize: const Size.fromHeight(52),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                            textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                          const SizedBox(height: 12),
+                          OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF38BDF8),
+                              side: const BorderSide(color: Color(0xFF38BDF8), width: 1.5),
+                              backgroundColor: const Color(0xFF38BDF8).withValues(alpha: 0.1),
+                              minimumSize: const Size.fromHeight(52),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                              textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                            ),
+                            onPressed: () => context.push('/login'),
+                            child: Text(l10n.iAlreadyHaveAccount),
                           ),
-                          onPressed: () => context.push('/login'),
-                          child: Text(l10n.iAlreadyHaveAccount),
-                        ),
-                        const SizedBox(height: 32),
-                      ],
+                          const SizedBox(height: 32),
+                        ],
+                      ),
                     ),
                   ),
                 ],
