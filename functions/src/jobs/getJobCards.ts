@@ -4,6 +4,7 @@ import {geohashQueryBounds, distanceBetween} from "geofire-common";
 import {db} from "../shared/admin";
 import {canonicalSubject} from "../shared/subjects";
 import {onCall} from "../shared/monitoring";
+import {NEAR_DATABASE} from "../shared/regions";
 
 const BATCH_SIZE = 10;
 const DEFAULT_RADIUS_KM = 50;
@@ -16,13 +17,26 @@ const MAX_RADIUS_KM = 500;
  * Same verification gate as student discovery — an unapproved teacher cannot
  * reach institutions either.
  */
-export const getJobCards = onCall(async (request) => {
+export const getJobCards = onCall(NEAR_DATABASE, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError("unauthenticated", "You must be signed in.");
   }
 
-  const meSnap = await db.collection("users").doc(uid).get();
+  // Jobs I have already applied to never resurface. (Unlike people, there is no
+  // "pass" to un-do here: applying is one-directional.)
+  //
+  // `.select()` with NO field names projects to an EMPTY field set, not "all
+  // fields" — every `d.get("job_id")` below would silently be `undefined`,
+  // and the exclusion would never fire. The field must be named explicitly.
+  const [meSnap, appliedSnap] = await Promise.all([
+    db.collection("users").doc(uid).get(),
+    db
+      .collection("applications")
+      .where("teacher_id", "==", uid)
+      .select("job_id")
+      .get(),
+  ]);
   if (!meSnap.exists) {
     throw new HttpsError("not-found", "Your profile was not found.");
   }
@@ -55,17 +69,6 @@ export const getJobCards = onCall(async (request) => {
     DEFAULT_RADIUS_KM;
   const radiusM = radiusKm * 1000;
 
-  // Jobs I have already applied to never resurface. (Unlike people, there is no
-  // "pass" to un-do here: applying is one-directional.)
-  //
-  // `.select()` with NO field names projects to an EMPTY field set, not "all
-  // fields" — every `d.get("job_id")` below would silently be `undefined`,
-  // and the exclusion would never fire. The field must be named explicitly.
-  const appliedSnap = await db
-    .collection("applications")
-    .where("teacher_id", "==", uid)
-    .select("job_id")
-    .get();
   const applied = new Set(appliedSnap.docs.map((d) => d.get("job_id") as string));
 
   const bounds = geohashQueryBounds(center, radiusM);

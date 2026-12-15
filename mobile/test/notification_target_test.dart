@@ -9,14 +9,37 @@ void main() {
   test('a message opens the conversation with its sender', () {
     final t = _target('message', data: {'matchId': 'm1', 'senderId': 'u2'})!;
     expect(t.route, '/teacher/chat');
-    expect(t.extra, {'matchId': 'm1', 'otherUid': 'u2', 'awaitLatest': 'true'});
+    expect(t.extra, {
+      'matchId': 'm1',
+      'otherUid': 'u2',
+      'otherName': '',
+      'otherAvatarUrl': '',
+      'awaitLatest': 'true',
+    });
   });
 
   test('a match opens the conversation, in the role of the viewer', () {
     final t = _target('match',
         data: {'matchId': 'm1', 'otherUid': 'u2'}, role: 'student')!;
     expect(t.route, '/student/chat');
-    expect(t.extra, {'matchId': 'm1', 'otherUid': 'u2', 'awaitLatest': 'true'});
+    expect(t.extra, {
+      'matchId': 'm1',
+      'otherUid': 'u2',
+      'otherName': '',
+      'otherAvatarUrl': '',
+      'awaitLatest': 'true',
+    });
+  });
+
+  test('the name and photo in a push reach the chat header', () {
+    final t = _target('message', data: {
+      'matchId': 'm1',
+      'senderId': 'u2',
+      'otherName': 'Anna',
+      'otherPhoto': 'https://example.com/a.jpg',
+    })!;
+    expect(t.extra!['otherName'], 'Anna');
+    expect(t.extra!['otherAvatarUrl'], 'https://example.com/a.jpg');
   });
 
   test('a message without its match goes nowhere', () {

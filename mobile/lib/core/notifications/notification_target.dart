@@ -22,7 +22,8 @@ NotificationTarget? notificationTarget({
   switch (type) {
     // Both lead to the conversation; a match with no messages opens an empty
     // thread, which is exactly where "say hello" belongs. The name and photo
-    // are left out: ChatScreen loads them from the uid.
+    // come with a push, for the header to show at once; ChatScreen then loads
+    // the current ones.
     case 'match':
     case 'message':
       final matchId = data['matchId'] ?? '';
@@ -33,6 +34,8 @@ NotificationTarget? notificationTarget({
         extra: {
           'matchId': matchId,
           'otherUid': otherUid,
+          'otherName': data['otherName'] ?? '',
+          'otherAvatarUrl': data['otherPhoto'] ?? '',
           'awaitLatest': 'true',
         },
       );

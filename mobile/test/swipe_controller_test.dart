@@ -4,12 +4,13 @@ import 'package:edulink/features/discover/providers/swipe_controller.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _FakeRepo extends DiscoverRepository {
-  _FakeRepo({this.matched = false});
+  _FakeRepo({this.matched = false, this.quota});
 
   final bool matched;
+  final Future<SwipeQuota>? quota;
 
   @override
-  Future<SwipeQuota> getQuota() async => SwipeQuota.empty;
+  Future<SwipeQuota> getQuota() async => quota ?? SwipeQuota.empty;
 
   @override
   Future<SwipeResult> recordSwipe({
@@ -35,6 +36,19 @@ void main() {
     controller.dispose();
     cards.complete(['a']);
     await expectLater(loading, completes);
+  });
+
+  test('the cards show without waiting for the swipe count', () async {
+    final quota = Completer<SwipeQuota>();
+    final controller = SwipeController<String>(
+      repo: _FakeRepo(quota: quota.future),
+      fetch: ({double? radiusKm, bool includePassed = false}) async => ['a'],
+      uidOf: (c) => c,
+    );
+    await pumpEventQueue();
+    expect(controller.state.loading, isFalse);
+    expect(controller.state.cards, ['a']);
+    expect(controller.state.quota.isLoaded, isFalse);
   });
 
   test('only a like without a match is left waiting for an answer', () async {

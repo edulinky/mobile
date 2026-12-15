@@ -320,6 +320,7 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 5.16 | Dead tokens pruned | Uninstall the app, then message that user | The stale token is removed from `fcm_tokens` after the failed send | ⬜ |
 | 5.16a | **Tap opens the chat** (background) | Press Home, receive a message, tap the notification | That conversation, with the new message there from the start | ✅ |
 | 5.16b | **Tap opens the chat** (closed) | Swipe the app away, receive a message, tap | App starts into that conversation; Back goes to Discover | ✅ |
+| 5.16b′ | **Never a false "Say hello"** | On a **real phone**, for a chat not opened on it before: once with the app in the **background** for a few minutes, once **closed** | Loading circle until the messages arrive, never "You matched! Say hello."; name and photo in the header at once. (Failed in build 6 from the background, Dec 15) | ⬜ |
 | 5.16c | Permission asked once | Android 13+: first sign-in | One permission dialog; no `[push] registration failed` in the log | ✅ |
 
 ### Security (Phase 5 invariants)

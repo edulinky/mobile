@@ -117,8 +117,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    // Opened from a notification there is only a uid, so load the header.
-    final profile = widget.otherName.isEmpty && widget.otherUid.isNotEmpty
+    // Opened from a notification, the name and photo came with it or are
+    // missing altogether; either way the profile has the current ones.
+    final profile = widget.awaitLatest || widget.otherName.isEmpty
         ? ref.watch(userProfileProvider(widget.otherUid)).valueOrNull
         : null;
     final otherName = profile?.displayName ?? widget.otherName;
@@ -195,7 +196,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                   ),
                   data: (thread) {
                     if (!thread.fromCache) _awaitingLatest = false;
-                    if (_awaitingLatest) {
+                    // An empty saved copy does not mean an empty chat. Coming
+                    // back from the background, or starting up, the server
+                    // can take seconds to answer, and "Say hello" would be
+                    // wrong until it has.
+                    if (_awaitingLatest ||
+                        (thread.fromCache && thread.messages.isEmpty)) {
                       return const Center(child: CircularProgressIndicator());
                     }
                     final messages = thread.messages;

@@ -562,13 +562,23 @@ Do the dashboard steps in the Phase 7 **TODO [You]** list (App Store Connect pro
 **Remaining:**
 - [ ] Test a **release** build on a real Android phone.
 - [x] Play Console app created; `1.0.0+5` published to **internal testing** (Dec 14). Play's app signing SHA-1/SHA-256 added to Firebase; App Check (Play Integrity) keeps its own list and needs the SHA-256 too.
-- [ ] Confirm on a phone, installed from Play, that Google sign-in and the city picker work.
+- [x] **Play signs with three keys** (found Dec 15, when Google sign-in failed on a phone). Play Console's main page shows only the newest one. Android 16 and older see `85:C3:4D:92…` (SHA-256 `B4:50:85:4B…`); Android 17+ see `D6:31:78:43…` (`0A:C0:D5:9D…`) and the post-quantum `A5:D2:BD:CE…` (`B6:F3:2B:10…`). All three are in Firebase; all three SHA-256 belong in App Check.
+- [x] Google sign-in works on a phone, installed from Play (Dec 15, build 6, Android 16).
+- [x] City picker, sign-up with photo, push and account deletion also work there (Dec 15, build 6).
 - [ ] Store listing, screenshots and the App content / data-safety forms — answers in `store/google-play/PLAY_CONSOLE.md`.
 - [x] **18+ confirmation at sign-up**, with links to the Terms and Privacy Policy; agreement saved as `terms_version` + `terms_accepted_at` (client-locked in the rules). Ships in build 6. Make it **required** in `completeRegistration` once builds 4 and 5 are no longer used.
 - [ ] Before production: delete or re-password the seeded `@edulinky.test` accounts. They are **approved teachers** and share a simple password that is in `scripts/seed.js`.
 - [ ] **Closed test: at least 12 testers for 14 days in a row** before production. **Applies to us:** personal account, created Dec 2026.
 - [ ] RevenueCat Android app and Play products (with #5).
 - [ ] Run the rest of the `TEST_MOBILE.md` suite on a device.
+
+### Going worldwide (decided by stakeholders, Dec 15, 2026 — was "Vietnam first")
+- **Speed:** Firestore is in Singapore (`asia-southeast1`) and its location **cannot be changed**. Since Dec 15 the functions behind Discover, likes, job cards and chat run next to it (`shared/regions.ts`); from Austria `getCandidates` went from 1.4–1.7 s to 0.45–0.8 s, plus a second or more when the server has to wake up. People far from Singapore will always wait a little longer. If that hurts once there are real users: keep `getCandidates` awake (`minInstances: 1`, a few dollars a month), then consider a database nearer to them (a migration).
+- Drop `us-central1` from `NEAR_DATABASE` once builds up to 1.0.0+6 are no longer used.
+- [ ] Landing page still says "launching first in Vietnam" (`web/index.html`).
+- [ ] Lawyer review has to cover the EU/UK (GDPR), not only Canada and Vietnam.
+- [ ] Everything is priced in USD and the app is in English only.
+- [ ] A new country starts with an empty deck (50 km radius). Decide where to recruit teachers first.
 
 ### Backlog (unordered)
 - Account linking for same-email-different-provider (`account-exists-with-different-credential`)

@@ -23,6 +23,11 @@ export interface NotifyOptions {
   body: string;
   /** Where tapping it should go, e.g. {matchId}. */
   data?: Record<string, string>;
+  /**
+   * Sent with the push but not stored in the inbox: details that go out of
+   * date, such as a photo URL.
+   */
+  pushData?: Record<string, string>;
   /** Also send an FCM push. Off for low-value events. */
   push?: boolean;
 }
@@ -36,7 +41,7 @@ export interface NotifyOptions {
  * durable record; the push is the nudge.
  */
 export async function notify(opts: NotifyOptions): Promise<void> {
-  const {uid, type, title, body, data = {}, push = true} = opts;
+  const {uid, type, title, body, data = {}, pushData = {}, push = true} = opts;
 
   try {
     await db
@@ -67,7 +72,7 @@ export async function notify(opts: NotifyOptions): Promise<void> {
     const res = await messaging.sendEachForMulticast({
       tokens,
       notification: {title, body},
-      data: {type, ...data},
+      data: {type, ...data, ...pushData},
     });
 
     // Prune tokens the device has invalidated, or they pile up forever and

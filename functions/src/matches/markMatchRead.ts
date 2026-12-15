@@ -1,6 +1,7 @@
 import {HttpsError} from "firebase-functions/v2/https";
 import {db} from "../shared/admin";
 import {onCall} from "../shared/monitoring";
+import {NEAR_DATABASE} from "../shared/regions";
 
 /**
  * Clears the caller's unread badge for a match, when they open the thread.
@@ -9,7 +10,7 @@ import {onCall} from "../shared/monitoring";
  * — otherwise a client could clear the *other* person's badge, or fake activity
  * to float itself to the top of their match list.
  */
-export const markMatchRead = onCall(async (request) => {
+export const markMatchRead = onCall(NEAR_DATABASE, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError("unauthenticated", "You must be signed in.");

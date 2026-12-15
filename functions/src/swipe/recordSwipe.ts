@@ -12,6 +12,7 @@ import {createMatchInTx} from "../matches/createMatch";
 import {notify} from "../shared/notify";
 import {sendInterestNudge} from "./interestNudge";
 import {onCall} from "../shared/monitoring";
+import {NEAR_DATABASE} from "../shared/regions";
 
 interface QuotaState {
   windowStart: number;
@@ -46,7 +47,7 @@ function readQuota(data: FirebaseFirestore.DocumentData | undefined): QuotaState
  *
  * Only right swipes (`liked: true`) are metered; passing is free.
  */
-export const recordSwipe = onCall(async (request) => {
+export const recordSwipe = onCall(NEAR_DATABASE, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError("unauthenticated", "You must be signed in.");
@@ -191,6 +192,10 @@ export const recordSwipe = onCall(async (request) => {
         title: "You have a new connection",
         body: `You and ${theirName} are connected. Say hello.`,
         data: {matchId, otherUid: targetId},
+        pushData: {
+          otherName: theirName,
+          otherPhoto: (them.get("photo_url") as string) || "",
+        },
       }),
       notify({
         uid: targetId,
@@ -198,6 +203,10 @@ export const recordSwipe = onCall(async (request) => {
         title: "You have a new connection",
         body: `You and ${myName} are connected. Say hello.`,
         data: {matchId, otherUid: uid},
+        pushData: {
+          otherName: myName,
+          otherPhoto: (me.get("photo_url") as string) || "",
+        },
       }),
     ]);
   }
@@ -213,7 +222,7 @@ export const recordSwipe = onCall(async (request) => {
 });
 
 /** The signed-in user's remaining right-swipes, for the quota banner. */
-export const getSwipeQuota = onCall(async (request) => {
+export const getSwipeQuota = onCall(NEAR_DATABASE, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError("unauthenticated", "You must be signed in.");

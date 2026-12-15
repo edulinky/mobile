@@ -123,11 +123,12 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
   Future<void> load({bool includePassed = false}) async {
     state = state.copyWith(loading: true, clearError: true);
     try {
+      // Alongside, not after: the cards are what people are waiting for.
+      unawaited(_refreshQuota());
       final cards = await _fetch(
         radiusKm: radiusKm,
         includePassed: includePassed,
       );
-      final quota = await _repo.getQuota();
       // Replaced while loading (another account, or a fresh deck was asked
       // for): there is nothing left to update.
       if (!mounted) return;
@@ -136,7 +137,6 @@ class SwipeController<T> extends StateNotifier<SwipeState<T>> {
       if (includePassed) _swiped.clear();
       state = state.copyWith(
         cards: cards,
-        quota: quota,
         loading: false,
         radiusKm: radiusKm,
         canSearchWider: canSearchWider,

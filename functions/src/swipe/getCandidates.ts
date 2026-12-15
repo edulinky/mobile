@@ -3,6 +3,7 @@ import {logger} from "firebase-functions/v2";
 import {geohashQueryBounds, distanceBetween} from "geofire-common";
 import {db} from "../shared/admin";
 import {onCall} from "../shared/monitoring";
+import {NEAR_DATABASE} from "../shared/regions";
 
 const BATCH_SIZE = 10;
 export const DEFAULT_RADIUS_KM = 50;
@@ -48,6 +49,41 @@ function mixFront(batch: Candidate[]): Candidate[] {
 }
 
 /**
+ * Everyone who has ALREADY right-swiped me. Ranking them near the front is what
+ * turns a pending like into a match: otherwise both people must find each other
+ * independently in a distance-ordered deck, and the person who already said yes
+ * might be card 30 — or never surface at all.
+ *
+ * They render as an ordinary card with no badge, and `mixFront` shuffles the
+ * front of the deck: the "someone is interested in you" push would otherwise
+ * point straight at the first card.
+ *
+ * BEST EFFORT: this is a ranking signal, not a filter. If it fails — the
+ * collection-group index still building, a transient error — we fall back to
+ * the plain ordering. A boost must never be able to take discovery down.
+ */
+async function whoLikedMe(uid: string): Promise<Set<string>> {
+  try {
+    const snap = await db
+      .collectionGroup("sent")
+      .where("target_id", "==", uid)
+      .where("liked", "==", true)
+      .select() // ids only
+      .get();
+    // The doc id is the target; the LIKER is the parent of the `sent`
+    // collection.
+    return new Set(
+      snap.docs
+        .map((d) => d.ref.parent.parent?.id)
+        .filter((id): id is string => id !== undefined)
+    );
+  } catch (e) {
+    logger.warn("getCandidates: liked-me boost unavailable", {uid, e});
+    return new Set();
+  }
+}
+
+/**
  * Returns the next batch of profiles to swipe on: same-ish location, right role,
  * not already swiped, not me, not banned.
  *
@@ -55,13 +91,20 @@ function mixFront(batch: Candidate[]): Candidate[] {
  * no geo query, so we fetch the boxes covering the radius and filter by true
  * distance afterwards, because a box is coarser than a circle.
  */
-export const getCandidates = onCall(async (request) => {
+export const getCandidates = onCall(NEAR_DATABASE, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) {
     throw new HttpsError("unauthenticated", "You must be signed in.");
   }
 
-  const meSnap = await db.collection("users").doc(uid).get();
+  // Everything that only needs the uid, at once: one round trip, not five.
+  const [meSnap, sentSnap, iBlocked, blockedMe, likedMe] = await Promise.all([
+    db.collection("users").doc(uid).get(),
+    db.collection("swipes").doc(uid).collection("sent").select("liked").get(),
+    db.collection("blocks").doc(uid).collection("blocked").select().get(),
+    db.collectionGroup("blocked").where("target_id", "==", uid).select().get(),
+    whoLikedMe(uid),
+  ]);
   if (!meSnap.exists) {
     throw new HttpsError("not-found", "Your profile was not found.");
   }
@@ -109,13 +152,6 @@ export const getCandidates = onCall(async (request) => {
   // showing them again would let you like the same person twice.
   const includePassed = request.data?.includePassed === true;
 
-  const sentSnap = await db
-    .collection("swipes")
-    .doc(uid)
-    .collection("sent")
-    .select("liked")
-    .get();
-
   const seen = new Set<string>();
   for (const doc of sentSnap.docs) {
     const wasLiked = doc.get("liked") === true;
@@ -126,45 +162,10 @@ export const getCandidates = onCall(async (request) => {
   // Blocks are SYMMETRIC: neither party sees the other. A one-way block would
   // let the blocked person keep seeing (and re-reporting, and re-approaching)
   // someone who explicitly wanted them gone.
-  const [iBlocked, blockedMe] = await Promise.all([
-    db.collection("blocks").doc(uid).collection("blocked").select().get(),
-    db.collectionGroup("blocked").where("target_id", "==", uid).select().get(),
-  ]);
   for (const d of iBlocked.docs) seen.add(d.id);
   for (const d of blockedMe.docs) {
     const blocker = d.ref.parent.parent?.id;
     if (blocker) seen.add(blocker);
-  }
-
-  // Everyone who has ALREADY right-swiped me. Ranking them first is what turns a
-  // pending like into a match: otherwise both people must find each other
-  // independently in a distance-ordered deck, and the person who already said
-  // yes might be card 30 — or never surface at all.
-  //
-  // They render as an ordinary card with no badge, and `mixFront` shuffles the
-  // front of the deck: the "someone is interested in you" push would otherwise
-  // point straight at the first card.
-  //
-  // BEST EFFORT: this is a ranking signal, not a filter. If it fails — the
-  // collection-group index still building, a transient error — we fall back to
-  // the plain ordering. A boost must never be able to take discovery down.
-  let likedMe = new Set<string>();
-  try {
-    const likedMeSnap = await db
-      .collectionGroup("sent")
-      .where("target_id", "==", uid)
-      .where("liked", "==", true)
-      .select() // ids only
-      .get();
-    // The doc id is the target; the LIKER is the parent of the `sent`
-    // collection.
-    likedMe = new Set(
-      likedMeSnap.docs
-        .map((d) => d.ref.parent.parent?.id)
-        .filter((id): id is string => id !== undefined)
-    );
-  } catch (e) {
-    logger.warn("getCandidates: liked-me boost unavailable", {uid, e});
   }
 
   // A geohash range query needs one query per bounding box.

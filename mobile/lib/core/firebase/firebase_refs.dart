@@ -12,12 +12,27 @@ class Fb {
   static FirebaseAuth get auth => FirebaseAuth.instance;
   static FirebaseFirestore get db => FirebaseFirestore.instance;
   static FirebaseStorage get storage => FirebaseStorage.instance;
-  static FirebaseFunctions get functions => FirebaseFunctions.instance;
+
+  /// Functions that run next to the database, in Singapore; the rest are in
+  /// us-central1, where every query adds about 200 ms. Must match the ones
+  /// using `NEAR_DATABASE` in `functions/src/shared/regions.ts`.
+  static const _nearDatabase = {
+    'getCandidates',
+    'getSwipeQuota',
+    'recordSwipe',
+    'getJobCards',
+    'markMatchRead',
+  };
 
   /// A Cloud Function, traced: each call's duration and outcome go to Sentry.
-  /// Use this rather than `functions.httpsCallable` so no endpoint is missed.
-  static TracedCallable callable(String name) =>
-      TracedCallable._(name, functions.httpsCallable(name));
+  /// Use this rather than `FirebaseFunctions` directly, so no endpoint is
+  /// missed and each is called in the right region.
+  static TracedCallable callable(String name) {
+    final functions = _nearDatabase.contains(name)
+        ? FirebaseFunctions.instanceFor(region: 'asia-southeast1')
+        : FirebaseFunctions.instance;
+    return TracedCallable._(name, functions.httpsCallable(name));
+  }
 
   // Common collection references (expanded as the schema lands in Phase 3+).
   static CollectionReference<Map<String, dynamic>> get users =>

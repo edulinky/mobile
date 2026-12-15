@@ -55,6 +55,10 @@ export const onNewMessage = onDocumentCreated(
       title: senderName,
       body: preview,
       data: {matchId, senderId},
+      pushData: {
+        otherName: senderName,
+        otherPhoto: (senderSnap.get("photo_url") as string) || "",
+      },
     });
   }
 );
