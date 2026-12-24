@@ -233,8 +233,8 @@ doc (what to test). Add a new section here whenever a phase lands.
 | 4.7d | Client can't ask who liked them | From the client, run `collectionGroup('sent').where('target_id','==',myUid)` | **Denied** — no collection-group rule exists on `sent`, deliberately | ⬜ |
 | 4.8 | No city set | A user with no `geo_location` opens Discover | Clean error, "Set your city before discovering" — no crash | ⬜ |
 | 4.9 | Already-swiped do not resurface while others are new | Swipe someone → reopen Discover / restart the app, with new people left | They do **not** come back | ⬜ |
-| 4.9a | **No one new: opens on passed people** | Pass on everyone nearby, like one → close the app fully, reopen | Opens on a card, with "No one new nearby. Here are people you passed." The liked person is **not** there | ⬜ |
-| 4.9b | Not in a loop | From 4.9a, pass on everyone again; switch tabs and back | End screen with "Show people I passed". They return by themselves only when the app is opened again, or on coming back after 10+ minutes | ⬜ |
+| 4.9a | **No one new: opens on passed people** | Pass on everyone nearby, like one → close the app fully, reopen | Opens on a card, with "No one new nearby. Here are people you passed." The liked person is **not** there | ✅ |
+| 4.9b | Not in a loop | From 4.9a, pass on everyone again; switch tabs and back | End screen with "Show people I passed". They return by themselves only when the app is opened again, or on coming back after 10+ minutes | ✅ |
 | 4.9c | New people win | As 4.9a, with one new person nearby | Only the new person, no note | ⬜ |
 | 4.10 | Background top-up | Swipe until ≤3 cards remain | More cards are fetched with no spinner and no interruption | ⬜ |
 
