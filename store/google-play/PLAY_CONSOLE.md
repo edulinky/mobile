@@ -93,3 +93,8 @@ All App content sections are saved (not yet sent for review). Content rating: "A
 2. Copy Play's **app signing key** SHA-1 and SHA-256 into Firebase and App Check, then test Google sign-in and the city picker from the Play install.
 3. **Closed testing** — at least 12 testers opted in for 14 days in a row (**applies to us**: personal account created Dec 2026).
 4. Apply for **production access**.
+
+## Closed test (set up 2026-12-26)
+- Track "Closed testing - Alpha": build 9 (1.0.0), all 177 countries + rest of world, full rollout.
+- Testers: email list "EduLinky team" (7 people). Feedback channel and release notes: support@edulinky.com.
+- Submitted for review 2026-12-26 (16 changes: closed test, store listing, App content). Need 12 opted-in testers for 14 days before applying for production.
