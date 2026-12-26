@@ -31,7 +31,8 @@ _Last updated: 15 Dec 2026_
 - [ ] **[You]** Institution verification: choose the accepted documents. Today anyone can register as a school and post jobs (PLAN roadmap #3)
 - [ ] **[Claude]** Build institution verification
 - [ ] **[You]** Decide who handles reports every day. The Terms promise action within 24 hours
-- [ ] **[Claude]** Delete the `@edulinky.test` accounts or change their passwords. They are approved teachers with a shared, simple password
+- [ ] **[Claude]** When payments go live: update the Play content rating (digital purchases → Yes) and Data safety (Purchase history)
+- [x] **[Claude]** `@edulinky.test` accounts have a new, strong password (in `~/.edulinky-keys/test-accounts.env`, not in the repo); `institution1@edulinky.test` added. These are the review logins for Google Play and Apple
 - [ ] **[You]** Rotate the Resend (email) API key
 
 ### Payments

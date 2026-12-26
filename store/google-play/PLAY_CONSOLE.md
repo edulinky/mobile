@@ -53,7 +53,7 @@ Facts below match the app as of Dec 14, 2026.
 |---|---|
 | Privacy policy | https://edulinky.com/privacy/ |
 | Ads | No |
-| App access | All or some functionality is restricted → add a student **and** a teacher test login (type the passwords into Play Console only, never into this repo) |
+| App access | All or some functionality is restricted → add three logins: `student1@edulinky.test`, `teacher1@edulinky.test`, `institution1@edulinky.test`. Password: `~/.edulinky-keys/test-accounts.env` (type it into Play Console only, never into this repo) |
 | Target age | **18 and over** only (same as the privacy policy and terms) |
 | Content rating | Education/utility type. Users **can** interact and exchange messages; the app **does** show approximate location (distance) to others; no violence, sexual content, gambling or drugs |
 | Advertising ID | No (the release manifest has no `AD_ID` permission) |
@@ -73,7 +73,7 @@ Facts below match the app as of Dec 14, 2026.
 | User IDs | App functionality, analytics (crash reports carry it) | Required |
 | Other personal info (subjects, qualifications, experience) | App functionality | Optional |
 | Approximate location (the city the user picks) | App functionality | Required |
-| Photos | App functionality | Optional |
+| Photos | App functionality | Optional (teacher intro videos are links, not uploads, so Videos is not declared) |
 | Files and docs (teacher certificates) | App functionality, fraud prevention and safety | Optional |
 | Other in-app messages (chat) | App functionality | Optional |
 | Other user-generated content (bio, reviews, reports, job posts) | App functionality | Optional |
@@ -82,6 +82,11 @@ Facts below match the app as of Dec 14, 2026.
 | Device or other IDs (push token) | App functionality | Required |
 
 Add **Purchase history** when RevenueCat goes live on Android (roadmap #5). It is not collected today.
+
+## Filled in on 2026-12-24
+All App content sections are saved (not yet sent for review). Content rating: "All other app types"; users interact, user content is the main content, block + report exist, no chat moderation, no precise location, **no digital purchases**, not news/educational. Result: ESRB Teen, PEGI Parental guidance. Rating contact email: the Play account's Gmail. Target audience: 18+, with Google's "restrict users determined to be minors" turned on.
+
+**When payments launch:** update the content rating ("purchase digital goods" → Yes) and Data safety (add Purchase history).
 
 ## Releases, in order
 1. **Internal testing** — up to 100 testers, no 14-day rule. Upload `mobile/build/app/outputs/bundle/release/app-release.aab` (from `mobile/scripts/build_aab.sh`). Accept **Play App Signing**.

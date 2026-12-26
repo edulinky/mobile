@@ -1,7 +1,14 @@
 /**
- * Seeds 5 teachers + 5 students for testing.
+ * Seeds 5 teachers + 5 students + 1 institution for testing.
  *
  *   cd scripts && npm install && npm run seed
+ *
+ * The shared password is NOT in this file. It comes from
+ * ~/.edulinky-keys/test-accounts.env (EDULINKY_TEST_PASSWORD=...) or the
+ * EDULINKY_TEST_PASSWORD environment variable, and is never printed. These
+ * accounts are also the review logins for Google Play and Apple, so the
+ * password must stay out of the repo. Re-running sets every account to the
+ * password in that file, so changing it there and re-running rotates it.
  *
  * All accounts sit in the Linz / Upper Austria area, deliberately: discovery has
  * a 50 km default radius, so seeding people in Vienna and Innsbruck would give
@@ -12,12 +19,43 @@
  * unapproved teacher is not discoverable and cannot swipe — you would have to
  * hand-approve all five in the console before testing anything.
  *
- * Re-running is safe: existing accounts are updated in place, not duplicated.
+ * Re-running is safe: nothing is duplicated. Existing accounts get the current
+ * password and role; their profiles are kept unless you pass --reset-profiles
+ * (npm run seed -- --reset-profiles), which rewrites them from the lists below.
  */
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 const {geohashForLocation} = require("geofire-common");
+
+const PASSWORD_FILE = path.join(os.homedir(), ".edulinky-keys", "test-accounts.env");
+
+function readPassword() {
+  if (process.env.EDULINKY_TEST_PASSWORD) return process.env.EDULINKY_TEST_PASSWORD;
+  if (fs.existsSync(PASSWORD_FILE)) {
+    const line = fs.readFileSync(PASSWORD_FILE, "utf8")
+      .split("\n")
+      .find((l) => l.startsWith("EDULINKY_TEST_PASSWORD="));
+    if (line) return line.slice("EDULINKY_TEST_PASSWORD=".length).trim();
+  }
+  return "";
+}
+
+const PASSWORD = readPassword();
+if (PASSWORD.length < 12) {
+  console.error(`
+✗ No test password found (or shorter than 12 characters).
+
+  Put it in ${PASSWORD_FILE} as:
+      EDULINKY_TEST_PASSWORD=...
+  or set the EDULINKY_TEST_PASSWORD environment variable. Never commit it.
+`);
+  process.exit(1);
+}
+
 const {admin, db, auth} = require("./_admin");
 
-const PASSWORD = "Test1234!";
+const RESET_PROFILES = process.argv.includes("--reset-profiles");
 
 // Real coordinates — the geohash is derived from them, so discovery distances
 // come out right.
@@ -150,12 +188,28 @@ const STUDENTS = [
   },
 ];
 
+// An institution needs no approval (`verified_status: "not_required"`, as in
+// completeRegistration) and posts jobs from its own city.
+const INSTITUTIONS = [
+  {
+    email: "institution1@edulinky.test",
+    displayName: "Linz Learning Centre (Test)",
+    city: CITIES.linz,
+    primarySubject: "Mathematics",
+    subjects: ["Mathematics", "English"],
+    about: "Test institution for EduLinky reviews. Posts teaching jobs and reviews applicants.",
+  },
+];
+
 async function upsertUser(spec, role) {
-  // Auth account
+  // Auth account. An existing account is set to the current password, so the
+  // file in ~/.edulinky-keys stays the single source of truth.
   let user;
   try {
     user = await auth.getUserByEmail(spec.email);
-  } catch {
+    await auth.updateUser(user.uid, {password: PASSWORD});
+  } catch (e) {
+    if (e.code !== "auth/user-not-found") throw e;
     user = await auth.createUser({
       email: spec.email,
       password: PASSWORD,
@@ -168,9 +222,14 @@ async function upsertUser(spec, role) {
   // ID token, not the doc.
   await auth.setCustomUserClaims(user.uid, {role});
 
+  // An existing profile is left alone (it may hold photos, edits or a
+  // verification made while testing) unless --reset-profiles is passed.
+  const ref = db.collection("users").doc(user.uid);
+  if ((await ref.get()).exists && !RESET_PROFILES) return user.uid;
+
   const {city, lat, lng} = spec.city;
 
-  await db.collection("users").doc(user.uid).set(
+  await ref.set(
     {
       uid: user.uid,
       role,
@@ -211,7 +270,7 @@ async function upsertUser(spec, role) {
 }
 
 async function main() {
-  console.log("Seeding test accounts (password for all: %s)\n", PASSWORD);
+  console.log("Seeding test accounts (password: from %s)\n", PASSWORD_FILE);
 
   for (const t of TEACHERS) {
     const uid = await upsertUser(t, "teacher");
@@ -222,11 +281,16 @@ async function main() {
     const uid = await upsertUser(s, "student");
     console.log(`  student  ${s.email.padEnd(26)} ${s.displayName.padEnd(16)} ${s.city.city.padEnd(22)} ${uid}`);
   }
+  console.log();
+  for (const i of INSTITUTIONS) {
+    const uid = await upsertUser(i, "institution");
+    console.log(`  inst.    ${i.email.padEnd(26)} ${i.displayName.padEnd(16)} ${i.city.city.padEnd(22)} ${uid}`);
+  }
 
   console.log(`
-✓ 5 teachers + 5 students seeded, all within ~40 km of Linz.
+✓ 5 teachers + 5 students + 1 institution seeded, all within ~40 km of Linz.
 
-  Sign in with any of the emails above, password: ${PASSWORD}
+  Sign in with any of the emails above. The password is in ${PASSWORD_FILE}.
   Teachers are already approved, so they are discoverable and can swipe.
 
   Note: no profile photos — the decks will show the placeholder avatar.
