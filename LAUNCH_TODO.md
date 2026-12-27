@@ -36,7 +36,7 @@ _Last updated: 15 Dec 2026_
 - [ ] **[You]** Rotate the Resend (email) API key
 
 ### Payments
-- [ ] **[You]** App Store Connect, Google Play and RevenueCat products, and the paid-apps agreements (PLAN roadmap #5). Two RevenueCat entitlements and offerings: `premium` (current offering, students and teachers) and `institution`
+- [ ] **[You]** App Store Connect, Google Play and RevenueCat products, and the paid-apps agreements (PLAN roadmap #5). Step-by-step: `store/REVENUECAT_SETUP.md`
 - [x] **[You]** How institutions pay: **in the app**, staying in the app; a web checkout may be added later (Dec 27)
 - [x] **[Claude]** Replace the placeholder institution paywall (Dec 27). Publishing jobs needs a subscription only when `config/billing.institution_subscription_required` is true
 - [ ] **[You]** Decide whether institutions pay at launch, then set the switch above
