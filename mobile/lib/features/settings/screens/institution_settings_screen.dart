@@ -7,6 +7,7 @@ import '../../../core/extensions/l10n_extension.dart';
 import '../../auth/widgets/sign_out_action.dart';
 import '../widgets/account_actions.dart';
 import '../../premium/widgets/upgrade_card.dart';
+import '../../../core/purchases/purchase_service.dart';
 
 class InstitutionSettingsScreen extends ConsumerWidget {
   const InstitutionSettingsScreen({super.key});
@@ -15,6 +16,8 @@ class InstitutionSettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final isPremium = ref.watch(isPremiumProvider);
+    final subscriptionRequired =
+        ref.watch(institutionSubscriptionRequiredProvider).valueOrNull ?? false;
     return Scaffold(
       backgroundColor: AppColors.skyBg,
       body: SafeArea(
@@ -34,14 +37,11 @@ class InstitutionSettingsScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildSubscriptionCard(context, l10n, isPremium),
+                    _buildSubscriptionCard(context, l10n, isPremium, subscriptionRequired),
                     const SizedBox(height: 24),
-                    // Change Plan / Cancel used to sit here as dead buttons.
-                    // Institution billing isn't built yet (PLAN.md roadmap #5
-                    // decides web/Stripe vs in-app), and either way changing or
-                    // cancelling happens in the store or the billing portal,
-                    // not through a button of ours — so until then we show
-                    // the real state and nothing that pretends to act on it.
+                    // No Change Plan / Cancel buttons: both happen in the
+                    // store's own subscription settings, which
+                    // PremiumStatusCard points to.
                     if (isPremium) ...[
                       const PremiumStatusCard(),
                       const SizedBox(height: 24),
@@ -58,8 +58,15 @@ class InstitutionSettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildSubscriptionCard(BuildContext context, dynamic l10n, bool isPremium) {
-    return Container(
+  /// The current plan. While posting is free (config/billing) there is nothing
+  /// to buy, so no button. When a subscription is required, the card opens
+  /// the paywall.
+  Widget _buildSubscriptionCard(
+      BuildContext context, dynamic l10n, bool isPremium, bool subscriptionRequired) {
+    final canSubscribe = subscriptionRequired && !isPremium;
+    return GestureDetector(
+      onTap: canSubscribe ? () => context.push('/premium') : null,
+      child: Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -96,7 +103,14 @@ class InstitutionSettingsScreen extends ConsumerWidget {
                     style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w500)),
                 Text(isPremium ? l10n.subscriptionProName : l10n.freePlan,
                     style: TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
-                if (!isPremium) ...[
+                if (canSubscribe) ...[
+                  const SizedBox(height: 4),
+                  Text(l10n.institutionSubscribeCardTitle,
+                      style: const TextStyle(
+                          color: Colors.white, fontSize: 13, fontWeight: FontWeight.w700)),
+                  Text(l10n.institutionSubscribeCardBody,
+                      style: const TextStyle(color: Colors.white60, fontSize: 12)),
+                ] else if (!isPremium) ...[
                   const SizedBox(height: 4),
                   Text(l10n.institutionBetaFree,
                       style: TextStyle(color: Colors.white60, fontSize: 12)),
@@ -104,7 +118,10 @@ class InstitutionSettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          if (canSubscribe)
+            const Icon(Icons.chevron_right_rounded, color: Colors.white70),
         ],
+      ),
       ),
     );
   }

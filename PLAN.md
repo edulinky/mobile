@@ -261,7 +261,7 @@ The doc's monetization rules (FR-3.1 – FR-3.3) and what each one costs us:
 | **FR-3.2** Free Teacher: "limited swipes, **to be defined by Admin**" | `config/quotas` + admin **Quotas** screen | ✅ **Done.** `limitsForRole()` reads an override from `config/quotas` **without a redeploy** — that indirection exists *because* the doc leaves the number to the admin. `getQuotas` / `setQuotas` (admin-only, audited) drive a **Quotas** screen in the panel. One setting **per role**, not per user: it moves every free user in that role on their next swipe. `config/*` stays unreadable and unwritable to clients — a client that could write it would grant itself unlimited swipes — hence the callables. |
 | **FR-3.3** Premium Student / Teacher: **unlimited swipes** | `recordSwipe` | ⚠️ **Logic done, unreachable.** The quota is skipped when `sub_status != "free"` — but **nothing can set `sub_status`**, so today nobody can be premium. That is exactly what this phase unblocks. |
 | **FR-3.3** Premium Teacher: **"Featured" badge** | `revenuecatWebhook` | ✅ **Done, code side.** The webhook flips `featured` on grant and revoke — tied to the subscription, not admin memory. `setFeatured` still exists for a manual admin override, separate from this. Unreachable for the same reason as the row above: nobody can become premium until the RevenueCat dashboard setup lands. |
-| **FR-3.3** Institution: **mandatory subscription** to access the dashboard or post Job Cards | `upsertJobCard`, rules, paywall screen | ❌ **Not enforced.** Any institution can post today. The paywall screen exists but is inert. This is the one place where money gates a *feature*, not a *limit* — and the doc is explicit ("Mandatory Subscription required"). |
+| **FR-3.3** Institution: **mandatory subscription** to post Job Cards | `upsertJobCard`, `setJobCardStatus`, `config/billing`, `PremiumScreen` | ✅ **Code done, switched off.** Publishing (not drafts) checks `sub_status` when `config/billing.institution_subscription_required` is true; the app then opens the paywall. Off by default, so posting stays free until you turn it on. |
 
 #### Stripe or RevenueCat? (the doc says "Stripe/RevenueCat" — they are not alternatives)
 
@@ -274,9 +274,7 @@ The doc's monetization rules (FR-3.1 – FR-3.3) and what each one costs us:
 | **Student / Teacher premium** | Inside the mobile app | **RevenueCat** (IAP) — mandatory, Guideline 3.1.1 | 15–30% |
 | **Institution subscription** | *If* on a **web** dashboard | **Stripe** — legitimate, and the money is worth chasing | ~3% |
 
-> **Decide before the paywall is built:** institutions are businesses buying a recruiting tool — the highest-value subscription we have, and the one where Apple's cut hurts most. If they subscribe on the **web** (sign up and pay on the site; their app account is simply already premium), Stripe is allowed and we keep ~97%. What we may **not** do is put a Subscribe button in the iOS app that opens a Stripe checkout. It has to genuinely be a web product, bought on the web.
->
-> The current `InstitutionPaywallScreen` is *in the app*, so as written it commits us to IAP for institutions too. Moving that flow to the web is a product decision, not a code one — make it now, not after the screen ships.
+> **DECIDED (2026-12-27): institutions stay in the app and subscribe in-app (RevenueCat), hybrid later.** Web-only was considered and rejected for now: the institution side is built and tested, schools answer teachers faster with push than with email, and one product is cheaper to maintain. Later, a web checkout can be **added** (RevenueCat Web Billing on Stripe unlocks the same `institution` entitlement, so the app does not change). Store rules for the hybrid: the in-app purchase must stay available, and the app must not link to or mention the web price. Whether institutions pay **at launch** is still open — it is a switch (`config/billing`), not code.
 
 RevenueCat also gives us **Offerings** (the monthly / yearly prices change in their dashboard, not in an app release) and **Restore Purchases**, which Apple rejects apps for omitting. Free up to ~$2.5k/month of tracked revenue, so it costs nothing until it works. The alternative — StoreKit 2 + Play Billing + our own receipt-validation server — is real, but its failure mode is "a paying customer isn't premium", which is the worst bug a subscription app can have.
 
@@ -305,7 +303,14 @@ RevenueCat also gives us **Offerings** (the monthly / yearly prices change in th
 > 6. **Terms & Privacy pages** must exist at `edulinky.com/terms` and `/privacy` — the paywall links to them, and Apple checks.
 
 #### Institution — still open
-Institution gate: `upsertJobCard` re-checks `sub_status`, and the rules check `request.auth.token.isPremium`. **Decide the Stripe-on-web question above first** — it changes where the paywall lives.
+#### Institution subscription — ✅ **code done, off until you switch it on**
+
+- **One paywall.** `PremiumScreen` serves both: institutions see the RevenueCat offering **`institution`** (entitlement **`institution`**), everyone else the current offering (entitlement `premium`). The placeholder `InstitutionPaywallScreen` with hard-coded prices is gone; `/institution/paywall` now opens `PremiumScreen`.
+- **The switch:** `config/billing` → `institution_subscription_required: true|false` (missing = false). Set it in the Firestore console; no release or deploy. Signed-in users may read it (rules), nobody may write it from a client.
+- **Enforced on the server** (`functions/src/shared/billing.ts` → `assertCanPublish`): publishing a new card, publishing a draft, or reopening a closed one throws `failed-precondition` with `details.reason = "subscription_required"` when the switch is on and `sub_status != "premium"`. **Drafts are always allowed**, so a school can write its first post before paying.
+- **App:** on that error the job form / job detail opens the paywall instead of showing an error. Institution Settings shows a Subscribe card only while the switch is on and they are not subscribed. New institutions now go straight to the dashboard after sign-up (they used to land on the fake paywall).
+- **The webhook needs no change:** it writes `sub_status` by user, whatever was bought.
+- **Open:** when an institution's subscription *expires*, its already-published cards stay live. Decide when charging starts: close them, or keep them until they are edited.
 
 **Non-negotiables when this is built:**
 - **The server is the only source of truth about who paid.** The webhook writes `sub_status`; the client never does — a client that could set its own subscription state is a client that gets unlimited swipes for free. The Firestore rules already lock `sub_status` against client writes.

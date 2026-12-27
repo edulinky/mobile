@@ -152,7 +152,9 @@ class _RegisterStep3ScreenState extends ConsumerState<RegisterStep3Screen> {
     if (role == 'teacher') {
       context.go('/cert-upload');
     } else if (role == 'institution') {
-      context.go('/institution/paywall');
+      // Straight to the dashboard: posting is free unless config/billing
+      // says otherwise, and then the paywall opens when they publish.
+      context.go('/institution/dashboard');
     } else {
       context.go('/student/discover');
     }

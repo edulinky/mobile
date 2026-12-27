@@ -119,6 +119,10 @@ class _Body extends ConsumerWidget {
           .setStatus(job.jobId, job.isActive ? 'closed' : 'active');
     } catch (e) {
       debugPrint('[jobs] setStatus failed: $e');
+      if (isSubscriptionRequired(e)) {
+        if (context.mounted) context.push('/premium');
+        return;
+      }
       messenger.showSnackBar(SnackBar(content: Text(l10n.errJobStatus)));
       return;
     }

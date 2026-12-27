@@ -1,7 +1,17 @@
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/firebase/firebase_refs.dart';
 import '../models/job_card.dart';
 import '../../auth/providers/auth_controller.dart';
+
+/// True when the server refused to publish because the institution has no
+/// subscription and `config/billing` requires one. Callers open the paywall
+/// instead of showing an error.
+bool isSubscriptionRequired(Object e) =>
+    e is FirebaseFunctionsException &&
+    e.code == 'failed-precondition' &&
+    e.details is Map &&
+    (e.details as Map)['reason'] == 'subscription_required';
 
 /// Job Cards: institutions post them, teachers swipe them.
 ///

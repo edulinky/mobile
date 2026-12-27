@@ -1408,6 +1408,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get premiumThanks => 'You\'re premium. Enjoy unlimited swipes!';
 
   @override
+  String get institutionSubscribedThanks =>
+      'You\'re subscribed. You can now publish job posts.';
+
+  @override
+  String get institutionSubscribeCardTitle => 'Subscribe to publish jobs';
+
+  @override
+  String get institutionSubscribeCardBody =>
+      'Your drafts are saved. Subscribe to publish them to teachers near you.';
+
+  @override
   String get premiumRestored => 'Your subscription has been restored.';
 
   @override

@@ -154,6 +154,12 @@ class _JobCardCreateScreenState extends ConsumerState<JobCardCreateScreen> {
       debugPrint('[jobs] upsertJobCard failed: $e');
       if (!mounted) return;
       setState(() => _saving = false);
+      // Publishing needs a subscription (config/billing): open the paywall
+      // rather than show an error. The form stays as typed underneath.
+      if (isSubscriptionRequired(e)) {
+        context.push('/premium');
+        return;
+      }
       _snack(e is FirebaseFunctionsException && (e.message ?? '').isNotEmpty
           ? e.message!
           : l10n.errorGeneric);

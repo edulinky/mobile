@@ -1291,6 +1291,12 @@
 
   "premiumThanks": "You're premium. Enjoy unlimited swipes!",
   "@premiumThanks": {},
+  "institutionSubscribedThanks": "You're subscribed. You can now publish job posts.",
+  "@institutionSubscribedThanks": {},
+  "institutionSubscribeCardTitle": "Subscribe to publish jobs",
+  "@institutionSubscribeCardTitle": {},
+  "institutionSubscribeCardBody": "Your drafts are saved. Subscribe to publish them to teachers near you.",
+  "@institutionSubscribeCardBody": {},
 
   "premiumRestored": "Your subscription has been restored.",
   "@premiumRestored": {},

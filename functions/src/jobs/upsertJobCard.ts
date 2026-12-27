@@ -5,6 +5,7 @@ import {geohashForLocation} from "geofire-common";
 import {db} from "../shared/admin";
 import {isAllowedVideoUrl, VIDEO_URL_ERROR} from "../shared/videoUrls";
 import {onCall} from "../shared/monitoring";
+import {assertCanPublish} from "../shared/billing";
 
 const MAX_TITLE = 120;
 const MAX_DESCRIPTION = 2000;
@@ -104,6 +105,10 @@ export const upsertJobCard = onCall(async (request) => {
   if (inst.get("is_banned") === true) {
     throw new HttpsError("permission-denied", "Your account is suspended.");
   }
+  // Publishing may need a subscription (config/billing). Drafts never do.
+  if (status === "active") {
+    await assertCanPublish(inst.get("sub_status"));
+  }
 
   // The card inherits the institution's location, so a teacher's geo query finds
   // it. Coordinates come from the institution's own verified city, never the
@@ -198,6 +203,12 @@ export const setJobCardStatus = onCall(async (request) => {
   }
   if (snap.get("inst_id") !== uid) {
     throw new HttpsError("permission-denied", "That is not your job card.");
+  }
+
+  // Reopening a closed card is publishing it again.
+  if (status === "active" && snap.get("status") !== "active") {
+    const inst = await db.collection("users").doc(uid).get();
+    await assertCanPublish(inst.get("sub_status"));
   }
 
   await ref.update({status, updated_at: FieldValue.serverTimestamp()});

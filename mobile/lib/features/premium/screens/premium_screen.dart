@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show PlatformException;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:purchases_flutter/purchases_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../core/extensions/l10n_extension.dart';
@@ -8,7 +9,9 @@ import '../../../core/purchases/purchase_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_controller.dart';
 
-/// The paywall, for students and teachers.
+/// The paywall. Students and teachers buy Premium (the current offering);
+/// institutions buy the institution subscription (the `institution` offering),
+/// which lets them publish job posts when `config/billing` requires it.
 ///
 /// Prices are **not** hard-coded: they come from the store through RevenueCat,
 /// already localised and current. A `$4.99` typed into the app is wrong in every
@@ -35,7 +38,11 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     try {
       final ok = await ref.read(purchaseServiceProvider).purchase(package);
       if (!mounted) return;
-      if (ok) _done(context.l10n.premiumThanks);
+      if (ok) {
+        _done(_isInstitution
+            ? context.l10n.institutionSubscribedThanks
+            : context.l10n.premiumThanks);
+      }
     } on PlatformException catch (e) {
       // Cancelling is not an error — the user changed their mind.
       final code = PurchasesErrorHelper.getErrorCode(e);
@@ -65,8 +72,21 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   void _done(String message) {
     ScaffoldMessenger.of(context)
         .showSnackBar(SnackBar(content: Text(message)));
-    Navigator.of(context).pop();
+    _close();
   }
+
+  /// Usually pushed (Settings, or a blocked publish), so pop. Opened directly
+  /// with `go` there is nothing to pop back to, so go home instead.
+  void _close() {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(_isInstitution ? '/institution/dashboard' : '/');
+    }
+  }
+
+  bool get _isInstitution =>
+      ref.read(authStateProvider).valueOrNull?.role == 'institution';
 
   void _fail(String message) {
     if (!mounted) return;
@@ -77,8 +97,10 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final isTeacher = ref.watch(authStateProvider).valueOrNull?.role == 'teacher';
-    final packages = ref.watch(packagesProvider);
+    final role = ref.watch(authStateProvider).valueOrNull?.role;
+    final isTeacher = role == 'teacher';
+    final isInstitution = role == 'institution';
+    final packages = ref.watch(packagesProvider(isInstitution));
 
     return Scaffold(
       body: Container(
@@ -96,7 +118,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                 alignment: Alignment.centerLeft,
                 child: IconButton(
                   icon: const Icon(Icons.close_rounded, color: Colors.white),
-                  onPressed: () => Navigator.of(context).pop(),
+                  onPressed: _close,
                 ),
               ),
               Expanded(
@@ -108,17 +130,28 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
                       const Icon(Icons.workspace_premium_rounded,
                           size: 56, color: Colors.white),
                       const SizedBox(height: 12),
-                      Text(l10n.upgradeToPremium,
+                      Text(isInstitution ? l10n.paywallTitle : l10n.upgradeToPremium,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 26,
                               fontWeight: FontWeight.w900)),
+                      if (isInstitution) ...[
+                        const SizedBox(height: 8),
+                        Text(l10n.paywallSubtitle,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: Colors.white70, fontSize: 14)),
+                      ],
                       const SizedBox(height: 20),
-                      _benefit(Icons.all_inclusive_rounded, l10n.benefitUnlimitedSwipes),
-                      if (isTeacher)
-                        _benefit(Icons.star_rounded, l10n.benefitFeaturedBadge),
-                      _benefit(Icons.bolt_rounded, l10n.benefitPriorityDiscovery),
+                      if (isInstitution) ...[
+                        _benefit(Icons.work_rounded, l10n.paywallFeatureJobs),
+                        _benefit(Icons.chat_bubble_rounded, l10n.paywallFeatureMessaging),
+                      ] else ...[
+                        _benefit(Icons.all_inclusive_rounded, l10n.benefitUnlimitedSwipes),
+                        if (isTeacher)
+                          _benefit(Icons.star_rounded, l10n.benefitFeaturedBadge),
+                        _benefit(Icons.bolt_rounded, l10n.benefitPriorityDiscovery),
+                      ],
                       const SizedBox(height: 24),
                       packages.when(
                         loading: () => const Padding(

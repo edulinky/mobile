@@ -34,7 +34,7 @@ doc (what to test). Add a new section here whenever a phase lands.
 |---|------|-------|----------|--------|
 | 2.1 | Register **Student** | Splash → Get Started → step1 (name/email/pw/confirm) → step2 pick **Student** → step3 fill name/city/subject → Create account | Lands on `/student/discover`. Firebase: new Auth user + `users/{uid}` doc with `role:"student"`, `verified_status:"not_required"`, `sub_status:"free"` | ⬜ |
 | 2.2 | Register **Teacher** | Same, pick **Teacher** at step2 | Lands on `/cert-upload` → can reach `/pending`. Doc has `role:"teacher"`, `verified_status:"pending"` | ⬜ |
-| 2.3 | Register **Institution** | Same, pick **Institution** | Lands on `/institution/paywall`. Doc has `role:"institution"` | ⬜ |
+| 2.3 | Register **Institution** | Same, pick **Institution** | Lands on the **institution dashboard** (not a paywall). Doc has `role:"institution"` | ⬜ |
 | 2.3a | Institution step 3 asks for the **institution's** name *(tester feedback #1)* | Register as Institution → step 3 | Field reads **Institution name** (hint "e.g. Sunshine Academy"), is **empty** (not pre-filled with your step-1 name), photo prompt says **Add logo**. Submitting with it blank → "Please enter your institution's name." The name entered becomes `display_name` and shows on job cards. Student/Teacher step 3 still shows **Display name** pre-filled | ⬜ |
 | 2.3b | No primary subject for institutions *(tester feedback #2)* | Register as Institution → step 3 | Only name, photo and city are shown — **no Primary subject field**. Doc has `primary_subject: ""`. Student/Teacher step 3 still shows it | ⬜ |
 | 2.3c | Institution profile shows the institution's name *(tester feedback #3)* | After 2.3a, open Profile → Institution Profile | **Institution name** shows what was entered at step 3, not your personal name | ⬜ |
@@ -474,7 +474,22 @@ account** — never a real card. Without the keys the paywall correctly says
 | 7.13 | Cancellation keeps access | Cancel in the store settings | **Still premium until the period ends** (`CANCELLATION` means auto-renew off, not access off) — only `EXPIRATION` downgrades | ⬜ |
 | 7.14 | **Expiry downgrades** | Let a sandbox subscription expire | `sub_status: "free"`, quota back, and a teacher's `featured` **removed** — a sub you can cancel while keeping the perks is one nobody renews | ⬜ |
 | 7.15 | No keys → no crash | Run without `REVENUECAT_IOS_KEY` | App works; the paywall says subscriptions are unavailable | ⬜ |
-| 7.16 | Institution settings show the real plan *(tester feedback #4)* | Institution → Settings | Card shows **Free · Posting jobs is free during the beta** (no invented "renews 21 May" date). No dead **Change Plan** / **Cancel Subscription** buttons. Real plan changes arrive with the institution paywall (PLAN.md roadmap #5) | ⬜ |
+| 7.16 | Institution settings show the real plan *(tester feedback #4)* | Institution → Settings | Card shows **Free · Posting jobs is free during the beta** (no invented "renews 21 May" date). No dead **Change Plan** / **Cancel Subscription** buttons. While `config/billing` requires a subscription, the card becomes a Subscribe button (7.34) | ⬜ |
+
+### Institution subscription (Dec 27)
+
+**Prereq:** deploy `upsertJobCard`, `setJobCardStatus` and the Firestore rules. RevenueCat offering + entitlement **`institution`** for the purchase rows. Use `institution1@edulinky.test`. The switch is `config/billing.institution_subscription_required`.
+
+| # | Test | Steps | Expected | Status |
+|---|------|-------|----------|--------|
+| 7.30 | Switch off = free | No `config/billing` doc (or `false`) → post a job | Publishes as before. Settings card: **Free · Posting jobs is free during the beta**, not tappable | ⬜ |
+| 7.31 | Switch on, draft | Set `true` → New job → **Save draft** | Saves. Drafts never need a subscription | ⬜ |
+| 7.32 | Switch on, publish | Set `true` → New job → **Post** | The paywall opens (title "Unlock Institution Access", job + messaging benefits, **no swipe perks**). No error snackbar. Closing it returns to the form, still filled in | ⬜ |
+| 7.33 | Publish a draft / reopen | Switch on → open a draft → Publish; or a closed job → Reopen | The paywall opens; the card stays draft / closed | ⬜ |
+| 7.34 | Settings card | Switch on, not subscribed → Settings | Card says **Subscribe to publish jobs** with a chevron and opens the paywall | ⬜ |
+| 7.35 | **Purchase** (sandbox) | Buy from the institution paywall | Prices come from the `institution` offering. `sub_status == "premium"`; "You're subscribed…" snackbar; posting works; Settings shows **Institution Pro** + manage-in-store hint | ⬜ |
+| 7.36 | Students see Premium, not institution plans | Open the paywall as a student | Current offering (Premium plans), unchanged | ⬜ |
+| 7.37 | Client can't flip the switch | Client write to `config/billing` | **Denied** by rules; reads work only when signed in | ⬜ |
 
 ### Settings — account actions (feedback round, Dec 2026)
 

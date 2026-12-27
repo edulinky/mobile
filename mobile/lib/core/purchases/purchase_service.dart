@@ -17,6 +17,13 @@ const _androidKey = String.fromEnvironment('REVENUECAT_ANDROID_KEY');
 /// never touches the app.
 const kPremiumEntitlement = 'premium';
 
+/// Institutions buy a different thing (posting jobs, not unlimited swipes) at a
+/// different price, so they get their own entitlement and their own RevenueCat
+/// offering, both called `institution`. Students and teachers see the
+/// *current* offering.
+const kInstitutionEntitlement = 'institution';
+const kInstitutionOffering = 'institution';
+
 /// RevenueCat: purchases, restores, and the current offering.
 ///
 /// **It is not the source of truth about who is premium.** The RevenueCat webhook
@@ -73,10 +80,13 @@ class PurchaseService {
   /// The packages to show on the paywall — prices come from the store, already
   /// localised and current. Hard-coded prices in the UI go stale the first time
   /// you run a promotion, and are simply wrong in every other currency.
-  Future<List<Package>> packages() async {
+  Future<List<Package>> packages({bool institution = false}) async {
     if (!isConfigured) return const [];
     final offerings = await Purchases.getOfferings();
-    return offerings.current?.availablePackages ?? const [];
+    final offering = institution
+        ? offerings.getOffering(kInstitutionOffering)
+        : offerings.current;
+    return offering?.availablePackages ?? const [];
   }
 
   /// Runs the native payment sheet. Returns true if the user is now premium.
@@ -97,8 +107,9 @@ class PurchaseService {
   }
 
   Future<bool> _afterPurchase(Map<String, EntitlementInfo> active) async {
-    final premium = active.containsKey(kPremiumEntitlement);
-    if (!premium) return false;
+    final paid = active.containsKey(kPremiumEntitlement) ||
+        active.containsKey(kInstitutionEntitlement);
+    if (!paid) return false;
 
     // The webhook is what actually grants premium, and it arrives
     // out-of-band — so force a token refresh to pick up the `isPremium` claim
@@ -117,7 +128,24 @@ class PurchaseService {
 final purchaseServiceProvider =
     Provider<PurchaseService>((ref) => const PurchaseService());
 
-/// The live offering. `.family`-free: there is one offering for everyone.
-final packagesProvider = FutureProvider<List<Package>>((ref) {
-  return ref.watch(purchaseServiceProvider).packages();
+/// The live packages: the institution offering for institutions, the current
+/// offering for everyone else.
+final packagesProvider =
+    FutureProvider.family<List<Package>, bool>((ref, institution) {
+  return ref
+      .watch(purchaseServiceProvider)
+      .packages(institution: institution);
+});
+
+/// `config/billing.institution_subscription_required` — whether institutions
+/// must subscribe to publish jobs (see `functions/src/shared/billing.ts`). The
+/// server enforces it; the app only uses it to decide whether to offer the
+/// subscription at all. Any read failure means "not required": the server still
+/// has the final say.
+final institutionSubscriptionRequiredProvider = StreamProvider<bool>((ref) {
+  return Fb.db
+      .doc('config/billing')
+      .snapshots()
+      .map((s) => s.data()?['institution_subscription_required'] == true)
+      .handleError((_) {});
 });

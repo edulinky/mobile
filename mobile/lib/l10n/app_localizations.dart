@@ -2620,6 +2620,24 @@ abstract class AppLocalizations {
   /// **'You\'re premium. Enjoy unlimited swipes!'**
   String get premiumThanks;
 
+  /// No description provided for @institutionSubscribedThanks.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re subscribed. You can now publish job posts.'**
+  String get institutionSubscribedThanks;
+
+  /// No description provided for @institutionSubscribeCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to publish jobs'**
+  String get institutionSubscribeCardTitle;
+
+  /// No description provided for @institutionSubscribeCardBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your drafts are saved. Subscribe to publish them to teachers near you.'**
+  String get institutionSubscribeCardBody;
+
   /// No description provided for @premiumRestored.
   ///
   /// In en, this message translates to:

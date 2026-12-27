@@ -27,7 +27,6 @@ import '../features/profile/screens/teacher_profile_edit_screen.dart';
 import '../features/settings/screens/student_settings_screen.dart';
 import '../features/settings/screens/teacher_settings_screen.dart';
 import '../features/settings/screens/institution_settings_screen.dart';
-import '../features/jobs/screens/institution_paywall_screen.dart';
 import '../features/jobs/screens/institution_profile_screen.dart';
 import '../features/jobs/screens/teacher_applications_screen.dart';
 import '../features/jobs/screens/institution_dashboard_screen.dart';
@@ -171,7 +170,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       }),
 
       // ── Institution ─────────────────────────────────────────────────────────
-      GoRoute(path: '/institution/paywall',       builder: (ctx, s) => const InstitutionPaywallScreen()),
+      GoRoute(path: '/institution/paywall',       builder: (ctx, s) => const PremiumScreen()),
       GoRoute(path: '/institution/dashboard',     builder: (ctx, s) => const InstitutionDashboardScreen()),
       GoRoute(path: '/institution/job/new',       builder: (ctx, s) => const JobCardCreateScreen()),
       GoRoute(path: '/institution/job/:jobId/edit', builder: (ctx, state) =>
