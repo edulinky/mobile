@@ -37,6 +37,7 @@ _Last updated: 15 Dec 2026_
 
 ### Payments
 - [ ] **[You]** App Store Connect, Google Play and RevenueCat products, and the paid-apps agreements (PLAN roadmap #5). Step-by-step: `store/REVENUECAT_SETUP.md`
+- [x] **[You]** Prices (Dec 27): students $14.99/mo (20 free swipes a day), teachers $9.99/mo (5 free), centres $99/mo, lower in other countries by tier (`store/REVENUECAT_SETUP.md`). Teacher quota and website updated
 - [x] **[You]** How institutions pay: **in the app**, staying in the app; a web checkout may be added later (Dec 27)
 - [x] **[Claude]** Replace the placeholder institution paywall (Dec 27). Publishing jobs needs a subscription only when `config/billing.institution_subscription_required` is true
 - [ ] **[You]** Decide whether institutions pay at launch, then set the switch above

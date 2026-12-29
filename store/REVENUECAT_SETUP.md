@@ -6,40 +6,56 @@ App IDs: **iOS bundle `com.edulinky.app`**, **Android package `com.edulinky.app`
 
 ## What we're selling
 
-| Who | Entitlement | RevenueCat offering | Plans |
-|---|---|---|---|
-| Students and teachers | `premium` | the **current** (default) offering | Monthly, Yearly |
-| Institutions | `institution` | an offering named exactly **`institution`** | Monthly, Yearly |
+| Who | Entitlement | RevenueCat offering | Full price (tier 1) | Free tier |
+|---|---|---|---|---|
+| Students | `premium` | **`student`** | $14.99 / month | 20 right-swipes a day |
+| Teachers | `premium` | **`teacher`** | $9.99 / month | 5 right-swipes a day |
+| Centres and schools | `institution` | **`institution`** | $99 / month | posting free while `config/billing` is off |
 
-The names `premium`, `institution` and the offering id `institution` must match exactly; the app looks them up by name. Product IDs below are suggestions. Any IDs work as long as they're attached to the right entitlement.
+The entitlement and offering identifiers must match exactly: the app picks the offering by the user's role and has no fallback (a missing offering shows "subscriptions unavailable" rather than the wrong price). Students and teachers unlock the same `premium` entitlement; only the price differs. Product IDs below are suggestions. Monthly only for now; yearly plans can be added later as extra packages without an app change.
 
-**Prices:** the website shows $4.99/month and $49.99/year for Premium. Institution pricing isn't set yet. You can start with Premium only; the institution switch (`config/billing`) stays off until you're ready.
+### Prices by country
+
+Set in each store per country (Apple: per storefront; Google: per country on each base plan). Round to local price points, e.g. ₦ or ₫ amounts that look natural, not converted dollars.
+
+| Tier | Countries (examples) | Share | Student | Teacher | Centre |
+|---|---|---|---|---|---|
+| 1 | US, Canada, UK, Western and Northern Europe, Australia, NZ, Japan, Singapore, Gulf states | 100% | $14.99 | $9.99 | $99 |
+| 2 | Southern and Eastern EU, South Korea, Taiwan, Chile, Uruguay, Malaysia | ~60% | $8.99 | $5.99 | $59 |
+| 3 | Brazil, Mexico, Turkey, Thailand, South Africa, Colombia, China, Eastern Europe outside the EU | ~40% | $5.99 | $3.99 | $39 |
+| 4 | India, Vietnam, Nigeria, Pakistan, Bangladesh, Egypt, Kenya, Ghana, Philippines, Indonesia | ~20–25% | $2.99 | $1.99 | $19–25 |
+
+Tip: set the US price first, let the store generate every country, then lower tiers 2–4. Countries not listed: pick the closest tier.
 
 ---
 
 ## 1. Money and agreements (do first: products don't work without them)
 
-- [ ] **[You] Apple:** App Store Connect → Business → accept the **Paid Apps Agreement**, add **bank account** and **tax forms**. Until this shows "Active", products stay in "Missing Metadata" and RevenueCat returns no plans.
-- [ ] **[You] Apple:** apply for the **App Store Small Business Program** (15% instead of 30%). Takes effect after approval, not retroactively.
+- [x] **Apple:** Paid Apps Agreement accepted (2026-12-27); status "Pending User Info".
+- [ ] **[Victor] Apple:** Business → add **bank account** and **tax forms** (U.S. Tax Questionnaire → W-8BEN, Canada treaty; Canadian GST/HST Form 506). Until the agreement shows "Active", products stay in "Missing Metadata" and RevenueCat returns no plans.
+- [x] **Apple:** **Small Business Program** application submitted (15% instead of 30%); waiting on Apple. Takes effect after approval, not retroactively.
+- [x] **Apple:** EU **DSA trader** declaration submitted with name and address documents (2026-12-29); waiting on Apple's document check.
 - [ ] **[You] Google:** Play Console → Setup → **Payments profile**: link or create a merchant account with your bank details. Google charges 15% on the first $1M a year; check the Payments profile for any enrolment step.
 
 ## 2. Create the products
 
 ### App Store Connect (app → Monetization → Subscriptions)
-- [ ] **[You]** Subscription group **"EduLinky Premium"**:
-  - `edulinky_premium_monthly`: 1 month
-  - `edulinky_premium_yearly`: 1 year
-- [ ] **[You]** A **separate** group **"EduLinky for Institutions"**:
-  - `edulinky_institution_monthly`: 1 month
-  - `edulinky_institution_yearly`: 1 year
-- [ ] **[You]** For each product: price, a display name and description (shown on the paywall, so keep them short, e.g. "Monthly" / "Unlimited swipes"), and a **review screenshot** of the paywall.
+- [x] **[Claude]** (Dec 27) Subscription group **"EduLinky Premium"** (group ID 22767460; students and teachers in one group, so nobody holds both):
+  - `edulinky_student_monthly`: 1 month, $14.99
+  - `edulinky_teacher_monthly`: 1 month, $9.99
+- [x] **[Claude]** (Dec 27) A **separate** group **"EduLinky for Institutions"** (group ID 22767510):
+  - `edulinky_institution_monthly`: 1 month, $99
+- [ ] **[You]** Lower the prices for tiers 2–4 (table above) under each product's Subscription Prices.
+- [x] All 3: available in all 175 countries, US price set (Apple auto-converted the rest), English (U.S.) name and description, group display names. **Still to do per product: the review screenshot** (once the paywall shows real prices).
+- [ ] For each product: price, a display name and description (shown on the paywall, so keep them short, e.g. "Monthly" / "Unlimited swipes"), and a **review screenshot** of the paywall.
 - [ ] **[You]** The first subscriptions are reviewed **together with an app version**: when submitting the next iOS build, tick them under "In-App Purchases and Subscriptions".
 
 ### Google Play Console (EduLinky → Monetise → Products → Subscriptions)
 Build 9 already contains the billing permission, so this page is unlocked.
-- [ ] **[You]** Subscription **`premium`** with base plans `monthly` (auto-renewing, 1 month) and `yearly` (1 year). **Activate** both base plans.
-- [ ] **[You]** Subscription **`institution`** with base plans `monthly` and `yearly`. Activate both.
-- [ ] **[You]** Set prices (Play converts to local currencies; review the generated prices for your main countries).
+- [ ] **[You]** Subscription **`student_premium`**, base plan `monthly` (auto-renewing, 1 month), $14.99. **Activate** it.
+- [ ] **[You]** Subscription **`teacher_premium`**, base plan `monthly`, $9.99. Activate it.
+- [ ] **[You]** Subscription **`institution`**, base plan `monthly`, $99. Activate it.
+- [ ] **[You]** On each base plan, lower the prices for tiers 2–4 (table above).
 
 ## 3. RevenueCat (app.revenuecat.com)
 
@@ -50,11 +66,13 @@ Build 9 already contains the billing permission, so this page is unlocked.
 - [ ] **[You]** Add the **Play Store** app (`com.edulinky.app`):
   - **Service account credentials:** follow RevenueCat's "Google Play service credentials" guide (Google Cloud service account → JSON key → invite it in Play Console → Users and permissions, with financial-data and order-management permissions). It can take up to 36 hours before Google accepts the credentials; that's normal.
   - **Real-time developer notifications:** in RevenueCat, set up Google's Pub/Sub topic and paste the topic name into Play Console → Monetisation setup. Without it, renewals and cancellations arrive late.
-- [ ] **[You]** **Products:** import all 4 iOS and all 4 Play products.
-- [ ] **[You]** **Entitlements:** create `premium` (attach the 4 Premium products) and `institution` (attach the 4 institution products).
-- [ ] **[You]** **Offerings:**
-  - `default`, set as **Current**: packages Monthly and Yearly with the Premium products (iOS + Android in each package).
-  - `institution` (exactly this identifier, not current): Monthly and Yearly with the institution products.
+- [ ] **[You]** **Products:** import the 3 iOS and 3 Play products.
+- [ ] **[You]** **Entitlements:** `premium` (attach the student and teacher products, both stores) and `institution` (the institution products).
+- [ ] **[You]** **Offerings** (identifiers exactly as written; each has one **Monthly** package holding the iOS and the Android product):
+  - `student`: the student products
+  - `teacher`: the teacher products
+  - `institution`: the institution products
+  - Which one is "Current" doesn't matter; the app never uses the current offering.
 
 ## 4. Connect RevenueCat to EduLinky
 
@@ -82,4 +100,4 @@ Build 9 already contains the billing permission, so this page is unlocked.
 - [ ] **[Claude]** App Store privacy labels: add Purchases.
 - [ ] **[You]** Decide whether institutions pay at launch. If yes: Firestore console → `config/billing` → field `institution_subscription_required` = `true` (boolean). Turn it off again the same way.
 - [ ] **[Claude]** Decide with you what happens to published jobs when an institution's subscription expires.
-- [ ] **[Claude]** Website pricing section: match the final store prices.
+- [x] **[Claude]** Website pricing section shows the tier-1 prices and says prices vary by country (Dec 27). Update it if the final prices change.

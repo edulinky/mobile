@@ -9,9 +9,10 @@ import '../../../core/purchases/purchase_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../auth/providers/auth_controller.dart';
 
-/// The paywall. Students and teachers buy Premium (the current offering);
-/// institutions buy the institution subscription (the `institution` offering),
-/// which lets them publish job posts when `config/billing` requires it.
+/// The paywall. Each role sees its own RevenueCat offering ([offeringForRole]):
+/// students and teachers buy Premium at their own price; institutions buy the
+/// institution subscription, which lets them publish job posts when
+/// `config/billing` requires it.
 ///
 /// Prices are **not** hard-coded: they come from the store through RevenueCat,
 /// already localised and current. A `$4.99` typed into the app is wrong in every
@@ -100,7 +101,7 @@ class _PremiumScreenState extends ConsumerState<PremiumScreen> {
     final role = ref.watch(authStateProvider).valueOrNull?.role;
     final isTeacher = role == 'teacher';
     final isInstitution = role == 'institution';
-    final packages = ref.watch(packagesProvider(isInstitution));
+    final packages = ref.watch(packagesProvider(offeringForRole(role)));
 
     return Scaffold(
       body: Container(

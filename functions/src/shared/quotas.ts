@@ -7,8 +7,9 @@ import {canonicalSubject} from "./subjects";
  * From the requirements: a free Student gets **20 right swipes / 24h**, split
  * **15 primary-subject + 5 discovery** — the two buckets are separate budgets,
  * so burning all 5 discovery swipes must not eat into the 15 primary ones.
- * The Teacher quota is "to be defined by Admin", hence the overridable config
- * doc rather than a constant.
+ * Teachers get **5** (4 primary + 1 discovery), decided 2026-12-27: they pay
+ * less than students ($9.99 vs $14.99) and fewer free swipes is the reason to.
+ * `config/quotas` overrides any of this without a redeploy.
  *
  * Left swipes (passes) are NOT metered — only expressions of interest are.
  * Premium users (`sub_status != "free"`) are unlimited.
@@ -20,7 +21,7 @@ export interface QuotaLimits {
 
 const DEFAULTS: Record<string, QuotaLimits> = {
   student: {primary: 15, discovery: 5},
-  teacher: {primary: 15, discovery: 5},
+  teacher: {primary: 4, discovery: 1},
   institution: {primary: 9999, discovery: 9999},
 };
 

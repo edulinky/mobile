@@ -459,7 +459,7 @@ account** — never a real card. Without the keys the paywall correctly says
 
 | # | Test | Steps | Expected | Status |
 |---|------|-------|----------|--------|
-| 7.1 | Paywall opens | Settings → Upgrade to Premium | The paywall, with the **four real plans and store prices** — not hard-coded `$4.99` | ⬜ |
+| 7.1 | Paywall opens | Settings → Upgrade to Premium | The paywall with the role's plan and the **store's local price** (US: student $14.99, teacher $9.99) — nothing hard-coded | ⬜ |
 | 7.2 | Prices are the store's | Change a price in App Store Connect | The app shows the new price with **no app release** | ⬜ |
 | 7.3 | Teacher sees the badge perk | Open the paywall as a teacher | "Featured badge" is listed; a student does **not** see it | ⬜ |
 | 7.4 | **Purchase** | Buy any plan (sandbox) | Payment sheet → success; `users/{uid}.sub_status == "premium"`; webhook logged | ⬜ |
@@ -488,7 +488,8 @@ account** — never a real card. Without the keys the paywall correctly says
 | 7.33 | Publish a draft / reopen | Switch on → open a draft → Publish; or a closed job → Reopen | The paywall opens; the card stays draft / closed | ⬜ |
 | 7.34 | Settings card | Switch on, not subscribed → Settings | Card says **Subscribe to publish jobs** with a chevron and opens the paywall | ⬜ |
 | 7.35 | **Purchase** (sandbox) | Buy from the institution paywall | Prices come from the `institution` offering. `sub_status == "premium"`; "You're subscribed…" snackbar; posting works; Settings shows **Institution Pro** + manage-in-store hint | ⬜ |
-| 7.36 | Students see Premium, not institution plans | Open the paywall as a student | Current offering (Premium plans), unchanged | ⬜ |
+| 7.36 | Each role sees its own price | Open the paywall as a student, a teacher, an institution | Student: the `student` offering ($14.99 in the US). Teacher: `teacher` ($9.99). Institution: `institution` ($99). Never another role's price | ⬜ |
+| 7.38 | Teacher free quota | Free teacher → Discover, like 5 people | The 6th like is refused with the limit banner (4 in your subject + 1 other) | ⬜ |
 | 7.37 | Client can't flip the switch | Client write to `config/billing` | **Denied** by rules; reads work only when signed in | ⬜ |
 
 ### Settings — account actions (feedback round, Dec 2026)

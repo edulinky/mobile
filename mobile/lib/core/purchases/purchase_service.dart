@@ -17,12 +17,21 @@ const _androidKey = String.fromEnvironment('REVENUECAT_ANDROID_KEY');
 /// never touches the app.
 const kPremiumEntitlement = 'premium';
 
-/// Institutions buy a different thing (posting jobs, not unlimited swipes) at a
-/// different price, so they get their own entitlement and their own RevenueCat
-/// offering, both called `institution`. Students and teachers see the
-/// *current* offering.
+/// Institutions buy a different thing (posting jobs, not unlimited swipes), so
+/// they have their own entitlement.
 const kInstitutionEntitlement = 'institution';
-const kInstitutionOffering = 'institution';
+
+/// Each role sees its **own RevenueCat offering**, named after the role:
+/// `student`, `teacher`, `institution`. Students and teachers buy the same
+/// thing (the `premium` entitlement) at different prices, which is why they
+/// cannot share one offering. There is deliberately no fallback to the
+/// "current" offering: showing a student the teacher price would be wrong, and
+/// "subscriptions unavailable" is the honest answer if an offering is missing.
+String offeringForRole(String? role) => switch (role) {
+      'teacher' => 'teacher',
+      'institution' => 'institution',
+      _ => 'student',
+    };
 
 /// RevenueCat: purchases, restores, and the current offering.
 ///
@@ -80,13 +89,10 @@ class PurchaseService {
   /// The packages to show on the paywall — prices come from the store, already
   /// localised and current. Hard-coded prices in the UI go stale the first time
   /// you run a promotion, and are simply wrong in every other currency.
-  Future<List<Package>> packages({bool institution = false}) async {
+  Future<List<Package>> packages(String offeringId) async {
     if (!isConfigured) return const [];
     final offerings = await Purchases.getOfferings();
-    final offering = institution
-        ? offerings.getOffering(kInstitutionOffering)
-        : offerings.current;
-    return offering?.availablePackages ?? const [];
+    return offerings.getOffering(offeringId)?.availablePackages ?? const [];
   }
 
   /// Runs the native payment sheet. Returns true if the user is now premium.
@@ -128,13 +134,10 @@ class PurchaseService {
 final purchaseServiceProvider =
     Provider<PurchaseService>((ref) => const PurchaseService());
 
-/// The live packages: the institution offering for institutions, the current
-/// offering for everyone else.
+/// The live packages of one offering (see [offeringForRole]).
 final packagesProvider =
-    FutureProvider.family<List<Package>, bool>((ref, institution) {
-  return ref
-      .watch(purchaseServiceProvider)
-      .packages(institution: institution);
+    FutureProvider.family<List<Package>, String>((ref, offeringId) {
+  return ref.watch(purchaseServiceProvider).packages(offeringId);
 });
 
 /// `config/billing.institution_subscription_required` — whether institutions
