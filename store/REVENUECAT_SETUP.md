@@ -35,7 +35,7 @@ Tip: set the US price first, let the store generate every country, then lower ti
 - [ ] **[Victor] Apple:** Business → add **bank account** and **tax forms** (U.S. Tax Questionnaire → W-8BEN, Canada treaty; Canadian GST/HST Form 506). Until the agreement shows "Active", products stay in "Missing Metadata" and RevenueCat returns no plans.
 - [x] **Apple:** **Small Business Program** application submitted (15% instead of 30%); waiting on Apple. Takes effect after approval, not retroactively.
 - [x] **Apple:** EU **DSA trader** declaration submitted with name and address documents (2026-12-29); waiting on Apple's document check.
-- [ ] **[You] Google:** Play Console → Setup → **Payments profile**: link or create a merchant account with your bank details. Google charges 15% on the first $1M a year; check the Payments profile for any enrolment step.
+- [ ] **[Victor] Google:** (asked 2026-12-30) Play Console → Setup → **Payments profile**: link or create a merchant account with your bank details. Google charges 15% on the first $1M a year; check the Payments profile for any enrolment step.
 
 ## 2. Create the products
 
@@ -59,16 +59,17 @@ Build 9 already contains the billing permission, so this page is unlocked.
 
 ## 3. RevenueCat (app.revenuecat.com)
 
-- [ ] **[You]** Create a project **EduLinky**.
-- [ ] **[You]** Add the **App Store** app (`com.edulinky.app`):
+- [x] Project **EduLinky** (id `8c55a498`).
+- [x] (Dec 30) **App Store** app added (`com.edulinky.app`), In-App Purchase key `L4CP8RGP3T`, credentials valid; server notifications URL set in App Store Connect for production and sandbox:
   - Upload an **In-App Purchase key** (App Store Connect → Users and Access → Integrations → In-App Purchase → generate key, download the `.p8` once, plus its Key ID and Issuer ID).
   - Copy RevenueCat's **App Store Server Notifications URL** into App Store Connect → App Information → App Store Server Notifications (Production **and** Sandbox, Version 2).
-- [ ] **[You]** Add the **Play Store** app (`com.edulinky.app`):
+- [x] (Dec 31) **Play Store** app added (`com.edulinky.app`). Service account `revenuecat@edulinky-86123.iam.gserviceaccount.com` (roles: Pub/Sub Admin, Monitoring Viewer; Play Console account-wide: view app info, view financial data, manage orders and subscriptions). JSON key in `~/.edulinky-keys/` only. Pub/Sub topic `projects/edulinky-86123/topics/Play-Store-Notifications` (Google Play has Pub/Sub Publisher on it) set in Play Console; test notification received. Credentials showed "unable to validate" on day one: recheck after 36 hours.
+  - Original steps:
   - **Service account credentials:** follow RevenueCat's "Google Play service credentials" guide (Google Cloud service account → JSON key → invite it in Play Console → Users and permissions, with financial-data and order-management permissions). It can take up to 36 hours before Google accepts the credentials; that's normal.
   - **Real-time developer notifications:** in RevenueCat, set up Google's Pub/Sub topic and paste the topic name into Play Console → Monetisation setup. Without it, renewals and cancellations arrive late.
-- [ ] **[You]** **Products:** import the 3 iOS and 3 Play products.
-- [ ] **[You]** **Entitlements:** `premium` (attach the student and teacher products, both stores) and `institution` (the institution products).
-- [ ] **[You]** **Offerings** (identifiers exactly as written; each has one **Monthly** package holding the iOS and the Android product):
+- [ ] **Products:** 3 iOS products imported (Dec 30); the 3 Play products still to import once they exist.
+- [ ] **Entitlements** (iOS products attached Dec 30; attach Play products later): `premium` (attach the student and teacher products, both stores) and `institution` (the institution products).
+- [ ] **Offerings** (created Dec 30 with the iOS products; add the Play product to each Monthly package later) (identifiers exactly as written; each has one **Monthly** package holding the iOS and the Android product):
   - `student`: the student products
   - `teacher`: the teacher products
   - `institution`: the institution products
@@ -76,12 +77,12 @@ Build 9 already contains the billing permission, so this page is unlocked.
 
 ## 4. Connect RevenueCat to EduLinky
 
-- [ ] **[You]** RevenueCat → Integrations → **Webhooks** → add:
+- [x] (Dec 30) Webhook added; test event answered `ok`:
   - URL: `https://us-central1-edulinky-86123.cloudfunctions.net/revenuecatWebhook`
   - Authorization header: `Bearer ` followed by the value of `REVENUECAT_WEBHOOK_SECRET` in `functions/.env` (open the file on your Mac; don't paste it in chat).
   - Environment: both production and sandbox.
   - Click **Send test event**. Then [Claude] checks the function log shows `revenuecatWebhook: ignored {type: TEST}`.
-- [ ] **[You]** RevenueCat → API keys: copy the two **public** SDK keys (iOS starts with `appl_`, Android with `goog_`) into `mobile/dart_defines.json` as `REVENUECAT_IOS_KEY` and `REVENUECAT_ANDROID_KEY`. The file is gitignored. These are public keys, but keep them out of chat anyway.
+- [x] (Dec 31) RevenueCat → API keys: copied the two **public** SDK keys (iOS starts with `appl_`, Android with `goog_`) into `mobile/dart_defines.json` as `REVENUECAT_IOS_KEY` and `REVENUECAT_ANDROID_KEY`. The file is gitignored. These are public keys, but keep them out of chat anyway.
 - [ ] **[Claude]** New builds (iOS and Android) with the keys; bump the build number.
 
 ## 5. Test with fake money
