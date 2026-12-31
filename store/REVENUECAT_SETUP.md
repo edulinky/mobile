@@ -27,6 +27,13 @@ Set in each store per country (Apple: per storefront; Google: per country on eac
 
 Tip: set the US price first, let the store generate every country, then lower tiers 2–4. Countries not listed: pick the closest tier.
 
+**Exact tier per App Store territory** (ISO codes; applied to Apple on 2026-12-31; use the same for Google Play). Prices are Apple's local equivalent of the US price for that tier (centres: $59 / $39 / $19):
+
+- Tier 1: USA CAN GBR IRL FRA DEU NLD BEL LUX AUT CHE DNK SWE NOR FIN ISL AUS NZL JPN SGP HKG MAC ISR ARE QAT KWT BHR SAU OMN BMU CYM VGB TCA
+- Tier 2: ITA ESP PRT GRC MLT CYP SVN HRV CZE SVK POL HUN EST LVA LTU ROU BGR KOR TWN CHL URY MYS BRN PAN CRI BHS BRB ATG KNA TTO SYC AIA MSR
+- Tier 3: BRA MEX TUR THA ZAF COL CHN ARG PER ECU DOM JAM GTM SLV PRY VEN SUR GUY BLZ GRD DMA LCA VCT SRB MNE MKD ALB BIH MDA UKR BLR RUS XKS GEO ARM AZE KAZ JOR IRQ LBY MUS MDV BWA NAM GAB FJI PLW NRU
+- Tier 4: IND VNM NGA PAK EGY KEN GHA PHL IDN LKA NPL BTN KHM LAO MMR MNG KGZ TJK TKM UZB AFG YEM LBN MAR DZA TUN HND NIC BOL AGO BEN BFA CIV CMR COD COG GMB GNB LBR MDG MLI MOZ MRT MWI NER RWA SEN SLE STP SWZ TCD TZA UGA ZMB ZWE CPV FSM SLB PNG VUT TON
+
 ---
 
 ## 1. Money and agreements (do first: products don't work without them)
@@ -45,7 +52,7 @@ Tip: set the US price first, let the store generate every country, then lower ti
   - `edulinky_teacher_monthly`: 1 month, $9.99
 - [x] **[Claude]** (Dec 27) A **separate** group **"EduLinky for Institutions"** (group ID 22767510):
   - `edulinky_institution_monthly`: 1 month, $99
-- [ ] **[You]** Lower the prices for tiers 2–4 (table above) under each product's Subscription Prices.
+- [x] (Dec 31) Tiers 2–4 prices set on all 3 products in 142 countries, by script through the App Store Connect API (key `ZU2P7C8384`, `.p8` in `~/.edulinky-keys/`).
 - [x] All 3: available in all 175 countries, US price set (Apple auto-converted the rest), English (U.S.) name and description, group display names. **Still to do per product: the review screenshot** (once the paywall shows real prices).
 - [ ] For each product: price, a display name and description (shown on the paywall, so keep them short, e.g. "Monthly" / "Unlimited swipes"), and a **review screenshot** of the paywall.
 - [ ] **[You]** The first subscriptions are reviewed **together with an app version**: when submitting the next iOS build, tick them under "In-App Purchases and Subscriptions".
